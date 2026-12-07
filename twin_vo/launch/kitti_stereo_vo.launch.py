@@ -1,0 +1,76 @@
+"""KITTI stereo visual odometry: metric scale from the stereo pair, no ground truth needed.
+
+Arguments:
+  data_root   folder holding data_odometry_gray/ and data_odometry_poses/
+  sequence    KITTI sequence number (default 00)
+  ground_truth  publish ground truth for display/evaluation (true/false)
+  trajectory_output  where to write the estimated poses (frame index + KITTI 3x4)
+  display     show the Features and Trajectory windows (true/false)
+
+Publishes nav_msgs/Odometry on /stereo_vo/odometry and TF odom -> camera_optical.
+
+Example:
+  ros2 launch twin_vo kitti_stereo_vo.launch.py sequence:=00
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+DEFAULT_DATA_ROOT = '/root/ros2_ws/src/twin_vo/documents/data/KITTI'
+
+
+def launch_setup(context):
+    data_root = LaunchConfiguration('data_root').perform(context)
+    seq = LaunchConfiguration('sequence').perform(context)
+    ground_truth = LaunchConfiguration('ground_truth').perform(context).lower() == 'true'
+    output = LaunchConfiguration('trajectory_output').perform(context)
+    if not output:
+        output = os.path.expanduser(f'~/ros2_ws/results/stereo_{seq}.txt')
+    share = get_package_share_directory('twin_vo')
+
+    return [
+        Node(
+            package='twin_vo',
+            executable='kitti_reader',
+            name='kitti_reader',
+            output='screen',
+            parameters=[{
+                'sequence_dir': f'{data_root}/data_odometry_gray/dataset/sequences/{seq}',
+                'poses_file': f'{data_root}/data_odometry_poses/dataset/poses/{seq}.txt',
+                'fps': float(LaunchConfiguration('fps').perform(context)),
+                'publish_right': True,
+                'publish_pose': ground_truth,
+            }],
+        ),
+        Node(
+            package='twin_vo',
+            executable='stereo_vo_node',
+            name='stereo_vo',
+            output='screen',
+            parameters=[{
+                'left_topic': '/kitti/camera/image_raw/compressed',
+                'right_topic': '/kitti/camera_right/image_raw/compressed',
+                'compressed': True,
+                'ground_truth_topic': '/kitti/pose' if ground_truth else '',
+                'calibration_path': os.path.join(share, 'config', 'kitti.yaml'),
+                'trajectory_output': output,
+                'display': LaunchConfiguration('display').perform(context).lower() == 'true',
+            }],
+        ),
+    ]
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('data_root', default_value=DEFAULT_DATA_ROOT),
+        DeclareLaunchArgument('sequence', default_value='00'),
+        DeclareLaunchArgument('fps', default_value='10.0'),
+        DeclareLaunchArgument('ground_truth', default_value='true'),
+        DeclareLaunchArgument('trajectory_output', default_value=''),
+        DeclareLaunchArgument('display', default_value='true'),
+        OpaqueFunction(function=launch_setup),
+    ])

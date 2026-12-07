@@ -1,0 +1,31 @@
+%YAML:1.0
+
+#camera calibration
+model_type: PINHOLE
+camera_name: camera
+image_width: 1241
+image_height: 376
+features_min : 300
+features_max : 700
+
+distortion_parameters:
+   k1: 0.0
+   k2: 0.0
+   p1: 0.0
+   p2: 0.0
+
+projection_parameters:
+   fx: 718.8560
+   fy: 718.8560
+   cx: 607.1928
+   cy: 185.2157
+# Map shown behind the trajectory (relative to this file). Built for sequence 00 with
+# python/build_osm_background.py; remove this line for a black background.
+trajectory_background: "osm_kitti00.yaml"
+
+# Stereo (used by kitti_stereo_vo.launch.py). Baseline from calib.txt: -P1[0,3] / fx.
+stereo_baseline: 0.537165
+stereo_max_depth: 80.0
+smoother_lag_frames: 10
+pnp_min_inliers: 30
+max_stereo_factors: 150

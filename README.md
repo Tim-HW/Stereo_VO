@@ -1,0 +1,211 @@
+# Twin VO
+
+Stereo visual odometry for ROS 2. A calibrated stereo camera gives the camera's motion in metres
+with no GPS, no IMU and no ground truth, and a GTSAM bundle adjustment over a sliding window of
+recent frames refines it in real time. The result is published as standard ROS 2 odometry
+(`nav_msgs/Odometry` and TF).
+
+The name comes from the two cameras: the pair's known baseline is what gives depth and scale.
+The system is evaluated on the KITTI odometry benchmark.
+
+## Results
+
+KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU cores:
+
+| Metric | Result |
+|---|---|
+| KITTI drift (100–800 m segments) | **1.20 %** translation, 0.54 deg/100 m rotation |
+| ATE RMSE (rigid alignment, no scale correction) | 6.8 m |
+| End-point error | 18.9 m (0.51 % of the path) |
+| Scale | 3714 m estimated vs 3724 m ground truth (0.997) |
+| Speed | 28 frames/s offline; 24 ms per frame through ROS at 10 Hz |
+
+Through ROS the result is slightly worse (1.24 % drift) because the images travel as JPEG.
+
+## How it works
+
+```
+                 ┌────────────────────── twin_vo_core (C++, no ROS) ──────────────────────┐
+ left, right ──► │ KLT tracking ─► stereo matching ─► PnP RANSAC ─► GTSAM fixed-lag smoother │ ─► pose
+                 │ (left k-1 → k)  (left → right)     (metric motion)  (bundle adjustment)   │
+                 └──────────────────────────────────────────────────────────────────────────┘
+        used by:  kitti_runner (offline, files on disk)   stereo_vo_node (ROS 2, live cameras)
+```
+
+1. **Tracking**: features of the previous left image are followed into the current one with
+   Lucas-Kanade optical flow, and checked by tracking them back. FAST corners top them up.
+2. **Stereo matching**: each feature is found in the right image on the same row. Its depth is
+   fx · baseline / disparity, which fixes the scale.
+3. **Motion**: the previous frame's 3D points and their current pixels give the camera motion
+   in metres (PnP + RANSAC).
+4. **Bundle adjustment**: GTSAM's `IncrementalFixedLagSmoother` refines the last 10 frames and
+   the landmarks they see, with one stereo factor per observation.
+
+Details: [vo.md](twin_vo/src/vo.md).
+
+## Quick start
+
+The [dev container](.devcontainer/) has every dependency: open the folder in VS Code and choose
+**Reopen in Container**. Then:
+
+```bash
+cd /root/ros2_ws
+MAKEFLAGS=-j2 colcon build --packages-select twin_vo   # -j2: GTSAM builds need memory
+source install/setup.bash
+```
+
+### Offline: run and evaluate a KITTI sequence (no ROS)
+
+```bash
+DATA=/root/ros2_ws/src/twin_vo/documents/data/KITTI
+ros2 run twin_vo kitti_runner \
+    --sequence $DATA/data_odometry_gray/dataset/sequences/00 \
+    --calib install/twin_vo/share/twin_vo/config/kitti.yaml \
+    --output results/stereo_00.txt
+
+python3 src/twin_vo/twin_vo/python/evaluate_kitti.py \
+    --gt $DATA/data_odometry_poses/dataset/poses/00.txt --est results/stereo_00.txt
+```
+
+`kitti_runner` processes every frame as fast as the CPU allows, so results are reproducible.
+Add `--display` (with `--gt <poses file>` to draw ground truth) to watch it, or
+`--max-frames N` for a short run. `ros2 run` only locates the program: it does not need a ROS
+graph.
+
+### Live: ROS 2
+
+```bash
+ros2 launch twin_vo kitti_stereo_vo.launch.py
+```
+
+This plays KITTI as camera topics (`kitti_reader`) and runs `stereo_vo_node`, which opens a
+Features window and a top-down Trajectory window on an OpenStreetMap background. VS Code task:
+**ROS2 : KITTI : Stereo VO**.
+
+| Launch argument | Default | Meaning |
+|---|---|---|
+| `data_root` | `.../documents/data/KITTI` | Folder with `data_odometry_gray/` and `data_odometry_poses/` |
+| `sequence` | `00` | KITTI sequence |
+| `fps` | `10.0` | Playback rate |
+| `ground_truth` | `true` | Publish ground truth (drawn for comparison only) |
+| `display` | `true` | OpenCV windows |
+| `trajectory_output` | `~/ros2_ws/results/stereo_<seq>.txt` | Estimated poses for `evaluate_kitti.py` |
+
+## ROS 2 interface: `stereo_vo_node`
+
+| | Topic | Type |
+|---|---|---|
+| In | `left_topic`, `right_topic` | `sensor_msgs/Image`, or `CompressedImage` if `compressed: true`. Paired by exact timestamp |
+| In (optional) | `ground_truth_topic` | `geometry_msgs/PoseStamped`, only drawn |
+| Out | `~/odometry` (`/stereo_vo/odometry`) | `nav_msgs/Odometry`: pose, and velocity in the camera frame |
+| Out | TF | `odom_frame` → `camera_frame` |
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `calibration_path` | — | Camera config, e.g. `config/kitti.yaml` |
+| `compressed` | `true` | Image message type |
+| `odom_frame`, `camera_frame` | `odom`, `camera_optical` | TF frame names |
+| `publish_tf` | `true` | Broadcast the transform |
+| `queue_size` | `5` | Stereo pairs waiting to be processed; older ones are dropped with a warning |
+| `display` | `true` | OpenCV windows |
+| `trajectory_output` | `""` | Also write the poses to a file |
+
+The odometry frame is the first camera pose, in the optical convention (x right, y down,
+z forward). To use it on a vehicle, publish a static transform from the body frame to
+`camera_optical`. Pose covariance is not filled in yet.
+
+## Configuration
+
+[config/kitti.yaml](twin_vo/config/kitti.yaml):
+
+```yaml
+projection_parameters: { fx: 718.856, fy: 718.856, cx: 607.1928, cy: 185.2157 }
+features_min: 300               # re-detect below this many tracked features
+features_max: 700
+
+stereo_baseline: 0.537165       # metres; KITTI: -P1[0,3] / fx from calib.txt
+stereo_max_depth: 80.0          # metres; farther points are not used
+smoother_lag_frames: 10         # bundle adjustment window
+pnp_min_inliers: 30
+max_stereo_factors: 150         # stereo observations added per frame (bounds the smoother's cost)
+
+trajectory_background: "osm_kitti00.yaml"   # map behind the trajectory window
+```
+
+For another camera, copy the file and set its intrinsics and baseline. The images must be
+rectified.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| [`evaluate_kitti.py`](twin_vo/python/evaluate_kitti.py) | ATE, relative pose error and KITTI drift against ground truth |
+| [`build_osm_background.py`](twin_vo/python/build_osm_background.py) | Map background for the trajectory window. Sequences have no GPS, so it places the map by matching the ground-truth path to roads. Needs internet once |
+| `kitti_reader` | Publishes a KITTI sequence as ROS topics (left, right, ground truth) |
+
+## Monocular pipeline (experimental)
+
+The original monocular front-end is still available for feature-tracking experiments, with
+FAST or LightGlue (SuperPoint + LightGlue, ONNX on GPU) and optical flow. A single camera cannot
+measure distance, so its step length comes from ground truth (originally GNSS, as in the
+diagram below):
+
+```bash
+ros2 launch twin_vo kitti_visual_odom_fast.launch.py
+ros2 launch twin_vo kitti_visual_odom_lightglue.launch.py
+```
+
+![Monocular pipeline](documents/images/diagram.png)
+![LightGlue matches](documents/images/lightglue.png)
+
+## Data
+
+```bash
+mkdir -p /root/ros2_ws/src/twin_vo/documents/data/KITTI && cd "$_"
+# From https://www.cvlibs.net/datasets/kitti/eval_odometry.php:
+#   grayscale images (data_odometry_gray) and ground truth poses (data_odometry_poses)
+```
+
+Stereo needs `image_0/` (left) and `image_1/` (right) of each sequence; both are in the
+grayscale download.
+
+## Project layout
+
+```
+twin_vo/
+├── include/…/visual_odometry.hpp   VO core interface
+├── src/class/
+│   ├── stereo_odometry.cpp         stereo pipeline + GTSAM smoother
+│   └── visual_odometry.cpp         calibration, detection, display, monocular pipeline
+├── src/kitti_runner.cpp            offline runner (no ROS)
+├── src/stereo_vo_node.cpp          ROS 2 stereo node
+├── src/vo_node.cpp                 ROS 2 monocular node
+├── src/kitti_reader_node.cpp       KITTI → ROS topics
+├── config/                         camera configs, map background
+├── launch/                         KITTI launch files
+└── python/                         evaluation, map builder, LightGlue extractor
+```
+
+## Troubleshooting
+
+**`c++: fatal error: Killed signal terminated program cc1plus`**: the compiler ran out of
+memory. Build with `MAKEFLAGS=-j2` (or `-j1`).
+
+**`smoother update failed ... Indeterminate linear system`**: GTSAM could not solve the window,
+usually around one landmark or the oldest pose. The VO restarts the window from the current
+pose and carries on, and the trajectory stays continuous. About 7 times on sequence 00; the
+cause is not yet found.
+
+**`VO is falling behind: N frames dropped`** (ROS): frames arrive faster than they are
+processed. Dropped frames make tracking harder and accuracy worse. Lower `fps`, or reduce
+`max_stereo_factors` or `features_max`.
+
+**No windows**: the container needs the host's X display (`DISPLAY`, `/tmp/.X11-unix`), which
+the dev container passes through. Use `display:=false`, or run `kitti_runner` without
+`--display`, on a headless machine.
+
+**LightGlue**: the ONNX model must be in `twin_vo/onnx/`, and the node needs a GPU.
+
+## License
+
+MIT, see [LICENSE](twin_vo/LICENSE). Map data © OpenStreetMap contributors (ODbL).

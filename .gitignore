@@ -1,0 +1,18 @@
+# ROS build folders
+/build/
+/install/
+/log/
+# Dataset
+/documents/data
+
+# Python
+*.pyc
+
+# ROS bags
+*.db3
+*.mcap
+
+# Onnx models
+*.onnx
+*.trt.onnx
+

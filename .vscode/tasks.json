@@ -1,0 +1,42 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "ROS2 : build",
+            "type": "shell",
+            "command": "cd /root/ros2_ws && colcon build",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ROS2 : KITTI : Stereo VO",
+            "type": "shell",
+            "command": "source /root/ros2_ws/install/setup.bash && ros2 launch twin_vo kitti_stereo_vo.launch.py",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "ROS2 : KITTI : VO FAST",
+            "type": "shell",
+            "command": "source /root/ros2_ws/install/setup.bash && ros2 launch twin_vo kitti_visual_odom_fast.launch.py",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ROS2 : KITTI : VO Lightglue",
+            "type": "shell",
+            "command": "source /root/ros2_ws/install/setup.bash && ros2 launch twin_vo kitti_visual_odom_lightglue.launch.py",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}
