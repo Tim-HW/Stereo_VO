@@ -1,5 +1,7 @@
 # Twin VO
 
+**📘 Course:** [tim-hw.github.io/twin_VO](https://tim-hw.github.io/twin_VO/): learn stereo visual odometry with twin_vo, in ten 30-minute modules with C++ labs.
+
 Stereo visual odometry for ROS 2. A calibrated stereo camera gives the camera's motion in metres
 with no GPS, no IMU and no ground truth, and a GTSAM bundle adjustment over a sliding window of
 recent frames refines it in real time. The result is published as standard ROS 2 odometry
@@ -33,13 +35,31 @@ Through ROS the result is slightly worse (1.24 % drift) because the images trave
 
 ## How it works
 
+```mermaid
+flowchart LR
+    L[/"Left image"/] --> T
+    R[/"Right image"/] --> S
+    subgraph core["twin_vo_core · C++, no ROS"]
+        direction LR
+        T["<b>1 · Tracking</b><br/>KLT optical flow<br/>left k-1 → k<br/>+ new FAST corners"]
+        S["<b>2 · Stereo matching</b><br/>left → right, same row<br/>depth = fx·b / d"]
+        P["<b>3 · Motion</b><br/>PnP + RANSAC<br/>metres, no GPS"]
+        B["<b>4 · Bundle adjustment</b><br/>GTSAM fixed-lag smoother<br/>last 10 frames"]
+        T --> S --> P --> B
+    end
+    B --> O(["Pose<br/>nav_msgs/Odometry + TF"])
+
+    classDef stage fill:#eef2ff,stroke:#1d4ed8,stroke-width:1.5px,color:#1f1f1f
+    classDef io fill:#f4f1e8,stroke:#5f6368,color:#1f1f1f
+    classDef out fill:#eef6ee,stroke:#2f7d32,stroke-width:1.5px,color:#1f1f1f
+    class T,S,P,B stage
+    class L,R io
+    class O out
+    style core fill:#fbfaf6,stroke:#d9d6cf,color:#5f6368
 ```
-                ┌───────────────────── twin_vo_core (C++, no ROS) ─────────────────────┐
-left, right ──► │ KLT tracking ─► stereo matching ─► PnP RANSAC ─► GTSAM fixed-lag smoother │ ──► pose
-                │ (left k-1 → k)  (left → right)     (motion, m)    (bundle adjustment)     │
-                └────────────────────────────────────────────────────────────────────────┘
-        used by:   kitti_runner (offline, files on disk)    stereo_vo_node (ROS 2, live cameras)
-```
+
+The same core runs in two programs: `kitti_runner` (offline, images from disk) and
+`stereo_vo_node` (ROS 2, live cameras).
 
 1. **Tracking**: Lucas-Kanade optical flow follows the previous left image's features into the
    current one, and tracking them back rejects bad tracks. When too few remain, new FAST corners
