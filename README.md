@@ -1,4 +1,4 @@
-# Twin VO
+# Stereo VO
 
 **📘 Course:** [tim-hw.github.io/twin_VO](https://tim-hw.github.io/twin_VO/): learn stereo visual odometry with twin_vo, in ten 30-minute modules with C++ labs.
 
