@@ -1,0 +1,38 @@
+# Twin VO: build the image, build the package with colcon, launch the KITTI stereo VO.
+#
+#   docker compose -f docker/docker-compose.yml run --rm vo    # or ./run.sh, which also sets up X11
+#   docker compose -f docker/docker-compose.yml run --rm vo sequence:=05 fps:=5.0
+#
+# Arguments after the service name go to kitti_stereo_vo.launch.py.
+
+services:
+  vo:
+    build:
+      context: ..                    # the repository root
+      dockerfile: docker/Dockerfile
+    image: twin_vo:latest
+    shm_size: 4g                     # ROS 2 shared-memory transport (images)
+    environment:
+      DISPLAY: ${DISPLAY:-}          # OpenCV windows on the host's X display
+      QT_X11_NO_MITSHM: "1"
+    volumes:
+      - ..:/root/ros2_ws/src/twin_vo # the code and doc/data/KITTI
+      - ../results:/root/ros2_ws/results
+      - twin_vo_ws:/ws_cache         # colcon build/install/log, kept between runs
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    working_dir: /root/ros2_ws
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        source /opt/ros/$$ROS_DISTRO/setup.bash
+        MAKEFLAGS=-j2 colcon --log-base /ws_cache/log build --packages-select twin_vo \
+            --build-base /ws_cache/build --install-base /ws_cache/install
+        source /ws_cache/install/setup.bash
+        exec ros2 launch twin_vo kitti_stereo_vo.launch.py "$$@"
+      - vo                           # $0 of the script above
+    command: []
+
+volumes:
+  twin_vo_ws:

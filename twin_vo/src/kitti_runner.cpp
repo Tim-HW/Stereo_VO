@@ -36,11 +36,13 @@ constexpr const char* kUsage =
     "  --display       show the Features and Trajectory windows\n"
     "  --record DIR    save the two views as PNG files (works without a display)\n"
     "  --record-every N  save every Nth frame (default 1)\n"
-    "  --max-frames N  stop after N frames\n";
+    "  --max-frames N  stop after N frames\n"
+    "  --no-ba         PnP motion only, without bundle adjustment (for comparison)\n";
 
 struct Options {
     std::string sequence, calib, output, gt, record;
     bool display = false;
+    bool no_ba = false;
     int record_every = 1;
     long max_frames = 0;
 };
@@ -61,6 +63,7 @@ Options parse(int argc, char** argv) {
         else if (arg == "--record") o.record = value();
         else if (arg == "--record-every") o.record_every = std::max(1, std::stoi(value()));
         else if (arg == "--max-frames") o.max_frames = std::stol(value());
+        else if (arg == "--no-ba") o.no_ba = true;
         else if (arg == "-h" || arg == "--help") { std::cout << kUsage; std::exit(0); }
         else throw std::invalid_argument("unknown argument " + arg);
     }
@@ -121,7 +124,8 @@ int main(int argc, char** argv) {
                                                        : loadGroundTruth(opt.gt);
 
     try {
-        const twin_vo::StereoConfig config = twin_vo::StereoConfig::load(opt.calib);
+        twin_vo::StereoConfig config = twin_vo::StereoConfig::load(opt.calib);
+        if (opt.no_ba) config.bundle_adjustment = false;
         twin_vo::StereoOdometry vo(config);
         twin_vo::TrajectoryWriter writer(opt.output);
         std::unique_ptr<twin_vo::TrajectoryView> view;

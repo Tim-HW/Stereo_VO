@@ -33,10 +33,10 @@ public:
     {
         sequence_dir_ = declare_parameter<std::string>(
             "sequence_dir",
-            "/root/ros2_ws/src/twin_vo/documents/data/KITTI/data_odometry_gray/dataset/sequences/00");
+            "/root/ros2_ws/src/twin_vo/doc/data/KITTI/data_odometry_gray/dataset/sequences/00");
         pose_file_ = declare_parameter<std::string>(
             "poses_file",
-            "/root/ros2_ws/src/twin_vo/documents/data/KITTI/data_odometry_poses/dataset/poses/00.txt");
+            "/root/ros2_ws/src/twin_vo/doc/data/KITTI/data_odometry_poses/dataset/poses/00.txt");
         fps_ = declare_parameter<double>("fps", 10.0);
         publish_right_ = declare_parameter<bool>("publish_right", true);
         publish_pose_ = declare_parameter<bool>("publish_pose", true);

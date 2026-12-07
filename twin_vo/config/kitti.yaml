@@ -29,3 +29,4 @@ stereo_max_depth: 80.0
 smoother_lag_frames: 10
 pnp_min_inliers: 30
 max_stereo_factors: 150
+bundle_adjustment: 1        # 0: PnP motion only, to see what bundle adjustment adds

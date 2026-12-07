@@ -2,7 +2,7 @@
   "name": "Twin VO (ROS 2 Jazzy)",
   "build": {
     "context": "..",
-    "dockerfile": "../Dockerfile"
+    "dockerfile": "../docker/Dockerfile"
   },
   "runArgs": [
     // OpenCV windows on the host's X display

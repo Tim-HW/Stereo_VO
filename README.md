@@ -8,7 +8,7 @@ recent frames refines it in real time. The result is published as standard ROS 2
 The name comes from the two cameras: the pair's known baseline is what gives depth and scale.
 The system is evaluated on the KITTI odometry benchmark.
 
-![Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)](documents/images/twin_vo.gif)
+![Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)](doc/images/twin_vo.gif)
 
 *KITTI sequence 00, first 1600 frames (1.2 km) at 16× real time. Top: tracked features, blue with stereo depth and
 yellow in the left image only. Bottom: the estimate (red) against ground truth (green), drawn on
@@ -51,8 +51,16 @@ left, right ──► │ KLT tracking ─► stereo matching ─► PnP RANSAC 
 
 ## Quick start
 
-The [dev container](.devcontainer/) has every dependency: open the folder in VS Code and choose
-**Reopen in Container**. Then:
+**One command** (on a Linux host with Docker): builds the image, downloads KITTI if it is
+missing (23 GB, asks first), builds the code and launches the stereo VO with its windows.
+
+```bash
+./run.sh                          # sequence 00
+./run.sh sequence:=05 fps:=5.0    # any launch argument
+```
+
+**For development**, the [dev container](.devcontainer/) has every dependency: open the folder in
+VS Code and choose **Reopen in Container**. Then:
 
 ```bash
 cd /root/ros2_ws
@@ -63,7 +71,7 @@ source install/setup.bash
 ### Offline: run and evaluate a KITTI sequence (no ROS)
 
 ```bash
-DATA=/root/ros2_ws/src/twin_vo/documents/data/KITTI
+DATA=/root/ros2_ws/src/twin_vo/doc/data/KITTI
 ros2 run twin_vo kitti_runner \
     --sequence $DATA/data_odometry_gray/dataset/sequences/00 \
     --calib install/twin_vo/share/twin_vo/config/kitti.yaml \
@@ -95,7 +103,7 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 
 | Launch argument | Default | Meaning |
 |---|---|---|
-| `data_root` | `.../documents/data/KITTI` | Folder with `data_odometry_gray/` and `data_odometry_poses/` |
+| `data_root` | `.../doc/data/KITTI` | Folder with `data_odometry_gray/` and `data_odometry_poses/` |
 | `sequence` | `00` | KITTI sequence |
 | `fps` | `10.0` | Playback rate |
 | `ground_truth` | `true` | Publish ground truth (drawn for comparison only) |
@@ -156,33 +164,49 @@ rectified.
 
 ## Data
 
+`./run.sh` downloads the KITTI odometry data into `doc/data/KITTI/`. To do it by hand:
+
 ```bash
-mkdir -p /root/ros2_ws/src/twin_vo/documents/data/KITTI && cd "$_"
-# From https://www.cvlibs.net/datasets/kitti/eval_odometry.php:
-#   grayscale images (data_odometry_gray) and ground truth poses (data_odometry_poses)
+mkdir -p doc/data/KITTI && cd doc/data/KITTI
+for name in data_odometry_gray data_odometry_poses; do
+    wget https://s3.eu-central-1.amazonaws.com/avg-kitti/$name.zip
+    unzip -q $name.zip -d $name && rm $name.zip
+done
 ```
 
 Stereo needs `image_0/` (left) and `image_1/` (right) of each sequence; both are in the
-grayscale download.
+grayscale download. KITTI is for non-commercial use only; see
+[its website](https://www.cvlibs.net/datasets/kitti/eval_odometry.php).
 
 ## Project layout
 
 ```
 twin_vo/
-├── include/twin_vo/
-│   ├── stereo_config.hpp        camera and tuning parameters (YAML)
-│   ├── stereo_odometry.hpp      the VO: images in, pose out
-│   ├── trajectory_view.hpp      features and top-down trajectory images
-│   └── trajectory_writer.hpp    poses to a file, for evaluate_kitti.py
-├── src/
-│   ├── stereo_odometry.cpp      tracking, stereo matching, PnP, GTSAM smoother
-│   ├── kitti_runner.cpp         offline runner (no ROS)
-│   ├── stereo_vo_node.cpp       ROS 2 node
-│   └── kitti_reader_node.cpp    KITTI → ROS topics
-├── config/                      camera config, map background
-├── launch/                      kitti_stereo_vo.launch.py
-└── python/                      evaluation, map builder
+├── include/twin_vo/                 one header per stage, each explained at the top
+│   ├── frontend/feature_tracker     1. FAST corners, KLT tracking with a round-trip check
+│   ├── frontend/stereo_matcher      2. left → right matching, depth = fx · baseline / disparity
+│   ├── motion/pnp_motion            3. PnP RANSAC: camera motion in metres
+│   ├── backend/sliding_window_ba    4. GTSAM stereo factors, fixed-lag smoother
+│   ├── stereo_odometry              5. the pipeline: connects stages 1–4
+│   ├── stereo_config                camera and tuning parameters (YAML)
+│   ├── trajectory_view              features and top-down trajectory images
+│   └── trajectory_writer            poses to a file, for evaluate_kitti.py
+├── src/                             the matching .cpp files, plus:
+│   ├── kitti_runner.cpp             offline runner (no ROS)
+│   ├── stereo_vo_node.cpp           ROS 2 node
+│   └── kitti_reader_node.cpp        KITTI → ROS topics
+├── config/                          camera config, map background
+├── launch/                          kitti_stereo_vo.launch.py
+└── python/                          evaluation, map builder
 ```
+
+To see what bundle adjustment adds, run `kitti_runner` with `--no-ba` (or set
+`bundle_adjustment: 0`): poses then come from PnP alone. On sequence 00:
+
+| | KITTI drift | ATE RMSE | End-point error |
+|---|---|---|---|
+| PnP only (`--no-ba`) | 2.37 %, 0.94 deg/100 m | 25.3 m | 54.0 m |
+| PnP + bundle adjustment | **1.20 %**, 0.54 deg/100 m | **6.8 m** | **18.9 m** |
 
 `twin_vo_core` does not depend on ROS. To use it in another program:
 

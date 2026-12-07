@@ -3,7 +3,7 @@
 /install/
 /log/
 # Dataset
-/documents/data
+/doc/data
 
 # Python
 *.pyc
@@ -11,3 +11,6 @@
 # ROS bags
 *.db3
 *.mcap
+
+# run.sh outputs
+/results/

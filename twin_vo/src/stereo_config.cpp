@@ -27,6 +27,7 @@ StereoConfig StereoConfig::load(const std::string& path) {
     c.smoother_lag_frames = static_cast<int>(number("smoother_lag_frames", c.smoother_lag_frames));
     c.pnp_min_inliers = static_cast<int>(number("pnp_min_inliers", c.pnp_min_inliers));
     c.max_stereo_factors = static_cast<int>(number("max_stereo_factors", c.max_stereo_factors));
+    c.bundle_adjustment = number("bundle_adjustment", 1.0) != 0.0;
 
     // The background path is relative to the config file
     const std::string background = fs["trajectory_background"].empty()

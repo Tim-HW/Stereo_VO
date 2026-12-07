@@ -20,6 +20,10 @@ find_package(GTSAM REQUIRED)
 # ---- VO core: plain C++ (OpenCV + GTSAM), no ROS
 add_library(twin_vo_core STATIC
   src/stereo_config.cpp
+  src/frontend/feature_tracker.cpp
+  src/frontend/stereo_matcher.cpp
+  src/motion/pnp_motion.cpp
+  src/backend/sliding_window_ba.cpp
   src/stereo_odometry.cpp
   src/trajectory_view.cpp
   src/trajectory_writer.cpp

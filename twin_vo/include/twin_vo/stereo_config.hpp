@@ -19,6 +19,7 @@ struct StereoConfig {
     int smoother_lag_frames = 10; // bundle adjustment window
     int pnp_min_inliers = 30;
     int max_stereo_factors = 150; // stereo observations added per frame
+    bool bundle_adjustment = true; // false: PnP motion only (dead reckoning)
 
     // Optional map drawn behind the trajectory (absolute path, or empty)
     std::string trajectory_background;

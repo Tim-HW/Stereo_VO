@@ -20,7 +20,7 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-DEFAULT_DATA_ROOT = '/root/ros2_ws/src/twin_vo/documents/data/KITTI'
+DEFAULT_DATA_ROOT = '/root/ros2_ws/src/twin_vo/doc/data/KITTI'
 
 
 def launch_setup(context):
