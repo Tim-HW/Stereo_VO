@@ -1,23 +1,23 @@
 // Offline stereo VO on a KITTI sequence, without ROS.
 //
-// Reads image_0/ (left) and image_1/ (right) straight from disk, processes every frame
-// as fast as the CPU allows, and writes the trajectory for evaluate_kitti.py. Results are
+// Reads image_0/ (left) and image_1/ (right) straight from disk, processes every frame as
+// fast as the CPU allows, and writes the trajectory for evaluate_kitti.py. Results are
 // reproducible: no playback clock, no dropped frames, lossless images.
-//
-// Usage:
-//   kitti_runner --sequence <.../sequences/00> --calib <kitti.yaml> --output <stereo_00.txt>
-//                [--gt <.../poses/00.txt>] [--display] [--max-frames N]
 
-#include "twin_vo/visual_odometry.hpp"
+#include "twin_vo/stereo_odometry.hpp"
+#include "twin_vo/trajectory_view.hpp"
+#include "twin_vo/trajectory_writer.hpp"
 
 #include <opencv2/imgcodecs.hpp>
 
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -26,15 +26,48 @@ namespace fs = std::filesystem;
 
 namespace {
 
-void usage() {
-    std::cerr << "Usage: kitti_runner --sequence DIR --calib FILE --output FILE\n"
-                 "                    [--gt POSES_FILE] [--display] [--max-frames N]\n"
-                 "  --sequence    KITTI sequence folder containing image_0/ and image_1/\n"
-                 "  --calib       camera config (config/kitti.yaml)\n"
-                 "  --output      trajectory file: frame index + 3x4 pose per line\n"
-                 "  --gt          ground-truth poses, only drawn in the trajectory window\n"
-                 "  --display     show the Features and Trajectory windows\n"
-                 "  --max-frames  stop after N frames\n";
+constexpr const char* kUsage =
+    "Usage: kitti_runner --sequence DIR --calib FILE --output FILE [options]\n"
+    "  --sequence      KITTI sequence folder containing image_0/ and image_1/\n"
+    "  --calib         camera config (config/kitti.yaml)\n"
+    "  --output        trajectory file: frame index + 3x4 pose per line\n"
+    "Options:\n"
+    "  --gt FILE       ground-truth poses, only drawn in the trajectory view\n"
+    "  --display       show the Features and Trajectory windows\n"
+    "  --record DIR    save the two views as PNG files (works without a display)\n"
+    "  --record-every N  save every Nth frame (default 1)\n"
+    "  --max-frames N  stop after N frames\n";
+
+struct Options {
+    std::string sequence, calib, output, gt, record;
+    bool display = false;
+    int record_every = 1;
+    long max_frames = 0;
+};
+
+Options parse(int argc, char** argv) {
+    Options o;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto value = [&]() -> std::string {
+            if (i + 1 >= argc) throw std::invalid_argument(arg + " needs a value");
+            return argv[++i];
+        };
+        if (arg == "--sequence") o.sequence = value();
+        else if (arg == "--calib") o.calib = value();
+        else if (arg == "--output") o.output = value();
+        else if (arg == "--gt") o.gt = value();
+        else if (arg == "--display") o.display = true;
+        else if (arg == "--record") o.record = value();
+        else if (arg == "--record-every") o.record_every = std::max(1, std::stoi(value()));
+        else if (arg == "--max-frames") o.max_frames = std::stol(value());
+        else if (arg == "-h" || arg == "--help") { std::cout << kUsage; std::exit(0); }
+        else throw std::invalid_argument("unknown argument " + arg);
+    }
+    if (o.sequence.empty() || o.calib.empty() || o.output.empty()) {
+        throw std::invalid_argument("--sequence, --calib and --output are required");
+    }
+    return o;
 }
 
 std::vector<std::string> listImages(const std::string& dir) {
@@ -50,8 +83,9 @@ std::vector<std::string> listImages(const std::string& dir) {
     return files;
 }
 
-std::vector<Pose> loadGroundTruth(const std::string& path) {
-    std::vector<Pose> poses;
+// Camera positions from a KITTI poses file (3x4 per line)
+std::vector<cv::Point3d> loadGroundTruth(const std::string& path) {
+    std::vector<cv::Point3d> positions;
     std::ifstream file(path);
     std::string line;
     while (std::getline(file, line)) {
@@ -59,78 +93,87 @@ std::vector<Pose> loadGroundTruth(const std::string& path) {
         double m[12];
         int k = 0;
         while (k < 12 && iss >> m[k]) ++k;
-        if (k < 12) continue;
-        // Only the position is drawn; the orientation is not needed here.
-        poses.emplace_back(m[3], m[7], m[11], 1.0f, 0.0f, 0.0f, 0.0f);
+        if (k == 12) positions.emplace_back(m[3], m[7], m[11]);
     }
-    return poses;
+    return positions;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string sequence, calib, output, gt_path;
-    bool display = false;
-    long max_frames = 0;
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg = argv[i];
-        auto next = [&]() -> std::string {
-            if (i + 1 >= argc) { usage(); std::exit(2); }
-            return argv[++i];
-        };
-        if (arg == "--sequence") sequence = next();
-        else if (arg == "--calib") calib = next();
-        else if (arg == "--output") output = next();
-        else if (arg == "--gt") gt_path = next();
-        else if (arg == "--display") display = true;
-        else if (arg == "--max-frames") max_frames = std::stol(next());
-        else if (arg == "-h" || arg == "--help") { usage(); return 0; }
-        else { std::cerr << "Unknown argument: " << arg << "\n"; usage(); return 2; }
-    }
-    if (sequence.empty() || calib.empty() || output.empty()) {
-        usage();
+    Options opt;
+    try {
+        opt = parse(argc, argv);
+    } catch (const std::exception& e) {
+        std::cerr << "kitti_runner: " << e.what() << "\n\n" << kUsage;
         return 2;
     }
 
-    const std::vector<std::string> left = listImages(sequence + "/image_0");
-    const std::vector<std::string> right = listImages(sequence + "/image_1");
+    const std::vector<std::string> left = listImages(opt.sequence + "/image_0");
+    const std::vector<std::string> right = listImages(opt.sequence + "/image_1");
     size_t n = std::min(left.size(), right.size());
-    if (max_frames > 0) n = std::min(n, static_cast<size_t>(max_frames));
+    if (opt.max_frames > 0) n = std::min(n, static_cast<size_t>(opt.max_frames));
     if (n == 0) {
-        std::cerr << "No stereo images in " << sequence << "/image_0 and image_1\n";
+        std::cerr << "No stereo images in " << opt.sequence << "/image_0 and image_1\n";
         return 1;
     }
-    std::vector<Pose> gt;
-    if (!gt_path.empty()) gt = loadGroundTruth(gt_path);
+    const std::vector<cv::Point3d> gt = opt.gt.empty() ? std::vector<cv::Point3d>{}
+                                                       : loadGroundTruth(opt.gt);
 
-    FeatureExtractor vo("", false, "./", TrackingMethod::FAST_OPTICAL_FLOW, calib);
-    if (!vo.is_initialized()) {
-        std::cerr << "VO initialization failed: " << vo.get_error_message() << "\n";
-        return 1;
-    }
-    vo.setDisplay(display);
-    vo.setVerbose(false);
-    vo.setTrajectoryOutput(output);
-
-    std::cout << "Processing " << n << " stereo frames from " << sequence << std::endl;
-    const auto t0 = std::chrono::steady_clock::now();
-    size_t failed = 0;
-    for (size_t i = 0; i < n; ++i) {
-        const cv::Mat l = cv::imread(sequence + "/image_0/" + left[i], cv::IMREAD_GRAYSCALE);
-        const cv::Mat r = cv::imread(sequence + "/image_1/" + right[i], cv::IMREAD_GRAYSCALE);
-        const Pose* g = (i < gt.size()) ? &gt[i] : nullptr;
-        if (vo.runStereo(l, r, g, static_cast<int>(i)) != 0) ++failed;
-
-        if ((i + 1) % 500 == 0 || i + 1 == n) {
-            const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            const gtsam::Point3 p = vo.currentPose().translation();
-            std::printf("  %5zu/%zu frames  %.1f fps  position (%.1f, %.1f, %.1f) m\n",
-                        i + 1, n, (i + 1) / s, p.x(), p.y(), p.z());
-            std::fflush(stdout);
+    try {
+        const twin_vo::StereoConfig config = twin_vo::StereoConfig::load(opt.calib);
+        twin_vo::StereoOdometry vo(config);
+        twin_vo::TrajectoryWriter writer(opt.output);
+        std::unique_ptr<twin_vo::TrajectoryView> view;
+        if (opt.display || !opt.record.empty()) {
+            view = std::make_unique<twin_vo::TrajectoryView>(config.trajectory_background);
+            if (!opt.record.empty()) fs::create_directories(opt.record);
         }
+
+        std::cout << "Processing " << n << " stereo frames from " << opt.sequence << std::endl;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (size_t i = 0; i < n; ++i) {
+            const int frame = static_cast<int>(i);
+            const cv::Mat l = cv::imread(opt.sequence + "/image_0/" + left[i], cv::IMREAD_GRAYSCALE);
+            const cv::Mat r = cv::imread(opt.sequence + "/image_1/" + right[i], cv::IMREAD_GRAYSCALE);
+            const twin_vo::FrameResult result = vo.process(l, r);
+            writer.write(frame, result.pose);
+
+            if (result.pnp_failed) {
+                std::cerr << "  frame " << frame << ": PnP failed, using constant velocity\n";
+            }
+            if (!result.smoother_error.empty()) {
+                std::cerr << "  frame " << frame << ": bundle adjustment restarted ("
+                          << result.smoother_error.substr(0, result.smoother_error.find('\n'))
+                          << ")\n";
+            }
+
+            if (view) {
+                view->update(l, result, frame,
+                             i < gt.size() ? std::optional<cv::Point3d>(gt[i]) : std::nullopt);
+                if (opt.display) view->show();
+                if (!opt.record.empty() && frame % opt.record_every == 0) {
+                    char name[32];
+                    std::snprintf(name, sizeof(name), "%06d", frame);
+                    cv::imwrite(opt.record + "/features_" + name + ".png", view->featuresImage());
+                    cv::imwrite(opt.record + "/trajectory_" + name + ".png", view->trajectoryImage());
+                }
+            }
+
+            if ((i + 1) % 500 == 0 || i + 1 == n) {
+                const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                const gtsam::Point3 p = vo.pose().translation();
+                std::printf("  %5zu/%zu frames  %.1f fps  position (%.1f, %.1f, %.1f) m\n", i + 1, n,
+                            (i + 1) / s, p.x(), p.y(), p.z());
+                std::fflush(stdout);
+            }
+        }
+        const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("Done: %zu frames in %.1f s (%.1f fps). Trajectory: %s\n", n, s, n / s,
+                    opt.output.c_str());
+    } catch (const std::exception& e) {
+        std::cerr << "kitti_runner: " << e.what() << "\n";
+        return 1;
     }
-    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::cout << "Done: " << n << " frames in " << s << " s (" << n / s << " fps), "
-              << failed << " failed. Trajectory: " << output << std::endl;
-    return failed == n ? 1 : 0;
+    return 0;
 }

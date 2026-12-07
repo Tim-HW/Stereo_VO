@@ -12,7 +12,5 @@
 *.db3
 *.mcap
 
-# Onnx models
+# LightGlue models from the removed mono pipeline
 *.onnx
-*.trt.onnx
-

@@ -1,4 +1,4 @@
-// ROS 2 wrapper around the stereo VO core (FeatureExtractor::runStereo).
+// ROS 2 wrapper around the stereo VO core (twin_vo::StereoOdometry).
 //
 // In:  left/right images (sensor_msgs/Image or CompressedImage), paired by exact stamp
 //      optional ground truth (geometry_msgs/PoseStamped), only drawn for comparison
@@ -8,12 +8,15 @@
 // convention (x right, y down, z forward). Add a static transform to map it to the
 // vehicle body frame.
 
-#include "twin_vo/visual_odometry.hpp"
+#include "twin_vo/stereo_odometry.hpp"
+#include "twin_vo/trajectory_view.hpp"
+#include "twin_vo/trajectory_writer.hpp"
 
 #include <cv_bridge/cv_bridge.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
+#include <opencv2/imgcodecs.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/compressed_image.hpp>
 #include <sensor_msgs/msg/image.hpp>
@@ -24,6 +27,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 class StereoVoNode : public rclcpp::Node {
@@ -41,12 +45,13 @@ public:
         publish_tf_ = declare_parameter<bool>("publish_tf", true);
         max_queue_ = static_cast<size_t>(declare_parameter<int>("queue_size", 5));
 
-        vo_ = std::make_unique<FeatureExtractor>("", false, "./", TrackingMethod::FAST_OPTICAL_FLOW, calib);
-        if (!vo_->is_initialized()) {
-            throw std::runtime_error("VO initialization failed: " + vo_->get_error_message());
+        const auto config = twin_vo::StereoConfig::load(calib);
+        vo_ = std::make_unique<twin_vo::StereoOdometry>(config);
+        if (display) view_ = std::make_unique<twin_vo::TrajectoryView>(config.trajectory_background);
+        if (!trajectory_output.empty()) {
+            writer_ = std::make_unique<twin_vo::TrajectoryWriter>(trajectory_output);
+            RCLCPP_INFO(get_logger(), "Writing the trajectory to %s", trajectory_output.c_str());
         }
-        vo_->setDisplay(display);
-        vo_->setTrajectoryOutput(trajectory_output);
 
         odom_pub_ = create_publisher<nav_msgs::msg::Odometry>("~/odometry", 10);
         if (publish_tf_) tf_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
@@ -128,13 +133,12 @@ private:
     }
 
     // Ground truth within 100 ms of the frame, if any (display only)
-    std::unique_ptr<Pose> findGroundTruth(int64_t t) {
+    std::optional<cv::Point3d> findGroundTruth(int64_t t) {
         std::lock_guard<std::mutex> lock(mutex_);
         auto it = ground_truth_.lower_bound(t - 100000000);
-        if (it == ground_truth_.end() || std::llabs(it->first - t) > 100000000) return nullptr;
-        const auto& p = it->second->pose;
-        return std::make_unique<Pose>(p.position.x, p.position.y, p.position.z,
-                                      p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z);
+        if (it == ground_truth_.end() || std::llabs(it->first - t) > 100000000) return std::nullopt;
+        const auto& p = it->second->pose.position;
+        return cv::Point3d(p.x, p.y, p.z);
     }
 
     void processLoop() {
@@ -148,16 +152,37 @@ private:
                 ready_.pop_front();
             }
             const int64_t t = key(f.header);
-            auto gt = findGroundTruth(t);
-            int index = -1;
-            try { index = std::stoi(f.header.frame_id); } catch (...) { index = vo_->frameCount(); }
+            // kitti_reader puts the frame index in frame_id; other cameras get a counter
+            int frame = vo_->frameCount();
+            try { frame = std::stoi(f.header.frame_id); } catch (...) {}
 
-            if (vo_->runStereo(f.left, f.right, gt.get(), index) != 0) {
-                RCLCPP_WARN(get_logger(), "Stereo VO failed on frame %d", index);
+            twin_vo::FrameResult result;
+            try {
+                result = vo_->process(f.left, f.right);
+            } catch (const std::exception& e) {
+                RCLCPP_WARN(get_logger(), "Frame %d skipped: %s", frame, e.what());
                 continue;
             }
-            publish(f.header.stamp, vo_->currentPose(), t);
+            report(frame, result);
+            publish(f.header.stamp, result.pose, t);
+            if (writer_) writer_->write(frame, result.pose);
+            if (view_) {
+                view_->update(f.left, result, frame, findGroundTruth(t));
+                view_->show();
+            }
         }
+    }
+
+    void report(int frame, const twin_vo::FrameResult& r) {
+        if (r.pnp_failed) RCLCPP_WARN(get_logger(), "Frame %d: PnP failed, using constant velocity", frame);
+        if (!r.smoother_error.empty()) {
+            RCLCPP_WARN(get_logger(), "Frame %d: bundle adjustment restarted (%s)", frame,
+                        r.smoother_error.substr(0, r.smoother_error.find('\n')).c_str());
+        }
+        RCLCPP_DEBUG(get_logger(), "Frame %d: %zu features, %d stereo factors (%d new landmarks), "
+                     "%d PnP inliers, step %.2f m, %.1f ms (smoother %.1f)", frame, r.features.size(),
+                     r.stereo_factors, r.new_landmarks, r.pnp_inliers, r.motion.translation().norm(),
+                     r.total_ms, r.smoother_ms);
     }
 
     void publish(const builtin_interfaces::msg::Time& stamp, const gtsam::Pose3& pose, int64_t t) {
@@ -206,7 +231,9 @@ private:
         }
     }
 
-    std::unique_ptr<FeatureExtractor> vo_;
+    std::unique_ptr<twin_vo::StereoOdometry> vo_;
+    std::unique_ptr<twin_vo::TrajectoryView> view_;
+    std::unique_ptr<twin_vo::TrajectoryWriter> writer_;
     std::string odom_frame_, camera_frame_;
     bool publish_tf_ = true;
     size_t max_queue_ = 5;

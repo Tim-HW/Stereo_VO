@@ -1,0 +1,33 @@
+#pragma once
+
+#include <opencv2/core.hpp>
+
+#include <string>
+
+namespace twin_vo {
+
+// Camera and tuning parameters, read from a YAML file such as config/kitti.yaml.
+// Images must be rectified, with the same intrinsics for both cameras.
+struct StereoConfig {
+    // Left camera intrinsics, in pixels
+    double fx = 0.0, fy = 0.0, cx = 0.0, cy = 0.0;
+    double baseline = 0.0;        // metres between the two cameras
+    double max_depth = 80.0;      // metres; farther stereo points are not used
+
+    int features_min = 300;       // re-detect when fewer features are tracked
+    int features_max = 700;
+    int smoother_lag_frames = 10; // bundle adjustment window
+    int pnp_min_inliers = 30;
+    int max_stereo_factors = 150; // stereo observations added per frame
+
+    // Optional map drawn behind the trajectory (absolute path, or empty)
+    std::string trajectory_background;
+
+    // Throws std::runtime_error if the file cannot be read or is incomplete.
+    static StereoConfig load(const std::string& path);
+
+    // 3x3 camera matrix (CV_64F)
+    cv::Mat cameraMatrix() const;
+};
+
+}  // namespace twin_vo

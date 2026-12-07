@@ -1,4 +1,4 @@
-# Dev image for twin_vo: ROS 2 Jazzy + GTSAM 4.3 + ONNX Runtime GPU
+# Dev image for twin_vo: ROS 2 Jazzy + GTSAM 4.3 + OpenCV
 FROM ros:jazzy-ros-base
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -14,12 +14,11 @@ RUN apt-get update && \
     add-apt-repository -y ppa:borglab/gtsam-release-4.3
 
 # -----------------------------------------------------------------------------
-# 2. C++ and Python dependencies (no RViz/Gazebo: the VO draws with cv::imshow)
+# 2. Dependencies (no RViz/Gazebo: the VO draws with cv::imshow)
 # -----------------------------------------------------------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        # GTSAM
+        # GTSAM, plus what its GTSAMConfig.cmake needs but libgtsam-dev does not pull in
         libgtsam-dev \
-        # GTSAMConfig.cmake needs these, but libgtsam-dev does not pull them in
         libboost-graph-dev \
         libboost-random-dev \
         libboost-serialization-dev \
@@ -27,36 +26,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libboost-timer-dev \
         libboost-chrono-dev \
         libmetis-dev \
-        # ROS
-        ros-${ROS_DISTRO}-cv-bridge \
-        # Vision / math
-        libopencv-dev \
-        python3-opencv \
         libeigen3-dev \
         libtbb-dev \
-        libboost-system-dev \
-        libboost-filesystem-dev \
-        # Embedded Python (pybind11 runs the LightGlue extractor)
-        pybind11-dev \
-        python3-dev \
-        python3-venv \
+        # Vision
+        libopencv-dev \
+        ros-${ROS_DISTRO}-cv-bridge \
+        # Python tools (evaluate_kitti.py, build_osm_background.py)
+        python3-numpy \
+        python3-opencv \
         # git push over SSH (VS Code forwards the host's SSH agent)
         openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # -----------------------------------------------------------------------------
-# 3. ONNX Runtime GPU
-#    - The venv also sees the apt Python packages (colcon, catkin_pkg, empy, cv2).
-#    - CUDA + cuDNN come as pip wheels, so no CUDA base image is needed;
-#      the host's NVIDIA driver must support them.
-# -----------------------------------------------------------------------------
-ENV VIRTUAL_ENV=/opt/venv
-ENV PATH=$VIRTUAL_ENV/bin:$PATH
-RUN python3 -m venv --system-site-packages $VIRTUAL_ENV && \
-    pip install --no-cache-dir "onnxruntime-gpu[cuda,cudnn]"
-
-# -----------------------------------------------------------------------------
-# 4. Workspace: shells source ROS and, once built, the workspace
+# 3. Workspace: shells source ROS and, once built, the workspace
 # -----------------------------------------------------------------------------
 WORKDIR /root/ros2_ws
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc && \

@@ -1,67 +1,36 @@
 {
-  "name": "ROS2 Twin VO Dev (GPU + GUI) - Optimized",
+  "name": "Twin VO (ROS 2 Jazzy)",
   "build": {
     "context": "..",
     "dockerfile": "../Dockerfile"
   },
   "runArgs": [
-    "--gpus", "all",
+    // OpenCV windows on the host's X display
     "--env=DISPLAY=${localEnv:DISPLAY}",
     "--env=QT_X11_NO_MITSHM=1",
-    "--device=/dev/dri",
     "--volume=/tmp/.X11-unix:/tmp/.X11-unix:rw",
     "--volume=${env:HOME}/.Xauthority:/root/.Xauthority:rw",
     "--env=XAUTHORITY=/root/.Xauthority",
     "--env=XDG_RUNTIME_DIR=/tmp/xdg",
     "--volume=/tmp/xdg:/tmp/xdg",
-    "--privileged",
-    
-    // GPU Memory and Performance Optimization
-    "--shm-size=4g",                    // Increase shared memory
-    "--memory=8g",                      // Set memory limit
-    "--memory-swap=12g",                // Set swap limit
-    "--env=CUDA_VISIBLE_DEVICES=0",     // Use only first GPU
-    "--env=CUDA_DEVICE_ORDER=PCI_BUS_ID",
-
-    // OMP Threading Control
-    "--env=OMP_NUM_THREADS=4",
-    "--env=MKL_NUM_THREADS=4",
-    
-    // ONNX Runtime Configuration
-    "--env=ORT_DISABLE_ALL_OPTIMIZATION=1",  // Disable aggressive optimizations
-    "--env=ONNXRUNTIME_LOG_SEVERITY_LEVEL=2" // Reduce logging
+    "--device=/dev/dri",
+    // Room for ROS 2 shared-memory transport (images)
+    "--shm-size=4g"
   ],
   "mounts": [
     "source=${localWorkspaceFolder},target=/root/ros2_ws/src/twin_vo,type=bind,consistency=cached"
   ],
+  "workspaceFolder": "/root/ros2_ws/src/twin_vo",
+  "postCreateCommand": "mkdir -p /tmp/xdg && chmod 700 /tmp/xdg",
   "customizations": {
     "vscode": {
       "settings": {
-        "terminal.integrated.cwd": "/root/ros2_ws",
-        "python.defaultInterpreterPath": "/opt/venv/bin/python"
+        "terminal.integrated.cwd": "/root/ros2_ws"
       },
       "extensions": [
-        "ms-vscode.cpptools",
-        "ms-vscode.cmake-tools", 
-        "ms-python.python",
-        "ms-vscode.cpptools-extension-pack"
+        "ms-vscode.cpptools-extension-pack",
+        "ms-python.python"
       ]
     }
-  },
-  "workspaceFolder": "/root/ros2_ws/src/twin_vo",
-  "postCreateCommand": [
-    "bash", "-c", 
-    "mkdir -p /tmp/xdg && chmod 700 /tmp/xdg && echo 'Container optimized for GPU memory management'"
-  ],
-  
-  // Container lifecycle hooks
-  "initializeCommand": [
-    "bash", "-c",
-    "echo 'Checking GPU status...' && nvidia-smi || echo 'No GPU detected'"
-  ],
-  
-  // Additional environment variables for development
-  "containerEnv": {
-    "PYTHONPATH": "/root/ros2_ws/src/twin_vo/twin_vo/python"
   }
 }
