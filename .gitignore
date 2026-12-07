@@ -11,6 +11,3 @@
 # ROS bags
 *.db3
 *.mcap
-
-# LightGlue models from the removed mono pipeline
-*.onnx
