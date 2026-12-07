@@ -40,6 +40,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pybind11-dev \
         python3-dev \
         python3-venv \
+        # git push over SSH (VS Code forwards the host's SSH agent)
+        openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # -----------------------------------------------------------------------------
