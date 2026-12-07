@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 7 · Factor graphs &amp; GTSAM · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/graph-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 7 of 9</nav>
+
+<p class="kicker">Module 7 · 30 minutes</p>
+<h1>Factor graphs &amp; GTSAM</h1>
+<p class="subtitle">Chaining motions uses each measurement once and forgets it. A factor graph keeps
+every measurement and finds the trajectory that agrees with all of them at once.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 7</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Draw the factor graph of a small estimation problem, explain what a noise model and a robust
+  kernel do to it, and build and solve one with GTSAM in C++.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="3">
+  <p class="q">Which metric is unaffected by a constant offset of the whole trajectory?</p>
+  <div class="options">
+    <button>The absolute trajectory error of positions</button>
+    <button>The end-point error after the run</button>
+    <button>The root mean square position error</button>
+    <button>The relative pose error over Δ</button>
+  </div>
+  <p class="feedback">RPE compares motions, and an offset changes no motion
+  (<a href="0007-measuring-vo.html">module 6</a>).</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Why does RANSAC fit each hypothesis to a <em>minimal</em> sample?</p>
+  <div class="options">
+    <button>Minimal fits are always the most accurate ones</button>
+    <button>Small samples are free of outliers more often</button>
+    <button>It avoids having to count all the inliers</button>
+    <button>Larger samples cannot be solved in closed form</button>
+  </div>
+  <p class="feedback">A sample is clean with probability <var>w</var><sup><var>n</var></sup>,
+  which falls fast with <var>n</var> (<a href="0006-pnp-ransac.html">module 5</a>).</p>
+</div>
+</div>
+
+<h2>Measurements as factors <span class="time">4 min</span></h2>
+
+<p>So far each frame's motion was computed, chained, and never revisited. But measurements often
+overlap: the same landmark seen from ten frames, the same place visited twice. A
+<strong>factor graph</strong> holds all of them:</p>
+
+<ul>
+  <li><strong>variables</strong> (circles): the unknowns, such as the poses <var>X</var><sub>0</sub>, <var>X</var><sub>1</sub>, …;</li>
+  <li><strong>factors</strong> (squares): one per measurement, connected to the variables it involves.
+  An odometry factor links <var>X</var><sub><var>i</var></sub> and <var>X</var><sub><var>i</var>+1</sub>;
+  a <em>prior</em> touches one variable; a <em>loop closure</em> links two poses far apart in time.</li>
+</ul>
+
+<p>Each factor scores how well a guess of its variables agrees with its measurement
+<var>z</var>, through an error <var>h</var>(<var>X</var>) − <var>z</var> weighted by the
+measurement's noise Σ. With Gaussian noise, the most probable trajectory, the <strong>maximum a
+posteriori</strong> (MAP) estimate, minimises the sum of the squared, weighted errors:<span class="sidenote-number"></span><span class="sidenote">Dellaert
+&amp; Kaess, <a href="https://www.cs.cmu.edu/~kaess/pub/Dellaert17fnt.pdf"><em>Factor Graphs for
+Robot Perception</em></a>, 2017, section 2.2: with Gaussian noise models, MAP inference "is
+equivalent to solving a nonlinear least-squares problem".</span></p>
+
+<p class="eq"><var>X</var>* = argmin<sub><var>X</var></sub> Σ<sub>factors</sub> ‖ <var>h</var><sub><var>k</var></sub>(<var>X</var>) − <var>z</var><sub><var>k</var></sub> ‖<sup>2</sup><sub>Σ<sub><var>k</var></sub></sub>
+<span class="label">(MAP = least squares)</span></p>
+
+<p>A small σ makes a factor stiff, a large σ makes it soft. The problem is nonlinear (rotations),
+so it is solved iteratively from an initial guess, with Gauss-Newton or Levenberg-Marquardt, and
+the graph's sparsity (each factor touches few variables) keeps that fast.</p>
+
+<h2>Loop closures, outliers, uncertainty <span class="time">4 min</span></h2>
+
+<p>The simulator is the smallest useful graph: a robot goes 4 m down a corridor and back, with
+noisy odometry. Turn on the loop closure ("X8 is where X0 was"): the error is spread back over
+the whole path, and the uncertainty bars shrink. Then add a <em>wrong</em> closure.</p>
+
+<div class="sim" data-sim="graph"></div>
+
+<p>A squared error lets one gross outlier pull everything: least squares has no notion of "this
+measurement is simply wrong". A <strong>robust kernel</strong> changes the cost far from zero.
+Huber's is quadratic for small errors and only linear beyond a threshold <var>k</var> (in σ
+units; GTSAM's usual 1.345), so a factor that disagrees badly loses weight instead of winning
+the argument.<span class="sidenote-number"></span><span class="sidenote">Dellaert &amp; Kaess 2017,
+section 7.4: least squares "is very sensitive to outliers"; Huber and pseudo-Huber are the
+commonly used robust functions.</span> twin_vo wraps every stereo factor in one, for the bad
+matches that survive the front-end's checks.</p>
+
+<p>The graph also gives uncertainty: the <strong>marginal covariance</strong> of each variable.
+Along an odometry chain it grows with every step; a loop closure shrinks it.</p>
+
+<h2>The same thing in GTSAM <span class="time">2 min</span></h2>
+
+<pre><code>using gtsam::symbol_shorthand::X;                 <span class="c">// X(i): the key of pose i</span>
+gtsam::NonlinearFactorGraph graph;
+graph.addPrior(X(0), gtsam::Pose2(), prior_noise);
+graph.emplace_shared&lt;gtsam::BetweenFactor&lt;gtsam::Pose2&gt;&gt;(X(i), X(i + 1), odometry, odo_noise);
+gtsam::Values initial;                            <span class="c">// one starting guess per variable</span>
+initial.insert(X(i), guess);
+gtsam::Values result = gtsam::LevenbergMarquardtOptimizer(graph, initial).optimize();
+gtsam::Marginals(graph, result).marginalCovariance(X(i));</code></pre>
+
+<p>twin_vo builds the 3D version in
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L17-L28"><code>SlidingWindowBA</code></a>:
+a tight prior on the first pose, and a <code>BetweenFactor&lt;Pose3&gt;</code> for each PnP motion
+with deliberately weak noise (0.05 rad, 0.3 m), "so the stereo factors do the real work".
+Module 8 adds those stereo factors. The <a href="https://gtsam.org/tutorials/intro.html">GTSAM
+tutorial</a> walks through this API with the same kind of example.</p>
+
+<h2>Lab 7: a graph by hand <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab07_factor_graph</code></pre>
+  <p class="expected">Expected: <code>[FAIL] initialGuess has one value per pose: 0 of 161</code>.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab07_factor_graph/exercise.cpp"><code>course/labs/lab07_factor_graph/exercise.cpp</code></a>.
+  The problem: a robot drives four laps of a 10 m square in 1 m steps (poses <var>X</var>(0) to
+  <var>X</var>(160)), with noisy odometry and six loop closures; the harness later adds a seventh, wrong one. Write
+  <code>initialGuess()</code> first (chain the odometry: module 0 again), then
+  <code>buildGraph()</code>, with a Huber kernel on the loop closures when <code>robust</code> is set.
+  The <a href="../reference/factor-graphs.html">factor graphs sheet</a> has every call you need.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab07_factor_graph</code></pre>
+  <p class="expected">Part 2 should print, as position RMSE against the truth:</p>
+<pre><code>odometry only (initial guess)                    1.45 m
++ loop closures                                  0.15 m
++ loop closures + 1 outlier, Gaussian noise      7.92 m
++ loop closures + 1 outlier, Huber kernel        0.30 m</code></pre></li>
+
+  <li><strong>Look</strong> at part 3 (uncertainty along the chain, with and without closures)
+  and at <code>lab07_graph.png</code>.</li>
+</ol>
+
+<figure>
+  <img src="../assets/img/lab07-graph.png" alt="Three trajectories of a robot driving four laps of a square: odometry only (orange, drifting squares), with an outlier and Gaussian noise (purple, badly distorted), with an outlier and a Huber kernel (green, a clean square).">
+  <figcaption>What your <code>lab07_graph.png</code> should look like. Orange: odometry alone
+  drifts. Purple: one wrong loop closure with Gaussian noise wrecks the whole map. Green: the same
+  graph with a Huber kernel shrugs it off.</figcaption>
+</figure>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="0">
+  <p class="q">In a factor graph, what does a factor represent?</p>
+  <div class="options">
+    <button>A measurement linking a few variables</button>
+    <button>An unknown pose to be estimated</button>
+    <button>A step of the nonlinear optimiser</button>
+    <button>A camera image and its features</button>
+  </div>
+  <p class="feedback">Variables are the unknowns; each factor is one measurement (or prior) and
+  connects only to the variables it constrains.</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">You halve the σ of every odometry factor. What changes?</p>
+  <div class="options">
+    <button>Nothing, since only the ratio of measurements matters</button>
+    <button>The graph gets more variables that need estimating</button>
+    <button>Odometry weighs four times more in the cost</button>
+    <button>The loop closures are ignored by the optimiser</button>
+  </div>
+  <p class="feedback">The weight is 1/σ², so halving σ multiplies it by four: the result trusts
+  odometry more relative to the other factors.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Why did a single wrong loop closure ruin the Gaussian solution in lab 7?</p>
+  <div class="options">
+    <button>Its factor was missing a proper noise model</button>
+    <button>Its squared error dominated the total cost function</button>
+    <button>It created a cycle the optimiser cannot handle</button>
+    <button>It made the initial guess far from truth</button>
+  </div>
+  <p class="feedback">An error of many σ, squared, outweighs everything else, so the optimiser bends
+  the whole map to satisfy it. Huber makes its cost grow only linearly.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">Along a long odometry chain with no loop closures, the marginal uncertainty of the poses</p>
+  <div class="options">
+    <button>stays the same for every pose</button>
+    <button>is largest at the first pose</button>
+    <button>shrinks as more steps are added</button>
+    <button>grows with every step along it</button>
+  </div>
+  <p class="feedback">Each step adds its own noise and nothing ties later poses back; this is
+  drift, seen as uncertainty. Lab 7: 0.36 m at <var>X</var>(10), 1.74 m at <var>X</var>(160).</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Dellaert &amp; Kaess, <a href="https://www.cs.cmu.edu/~kaess/pub/Dellaert17fnt.pdf"><em>Factor Graphs
+  for Robot Perception</em></a>, Foundations and Trends in Robotics, 2017. Read sections 1.6–1.7
+  (MAP inference, factor graphs) and 2.1–2.2 (factor graphs in SLAM, MAP as nonlinear least
+  squares): about 15 minutes, written by GTSAM's authors. Then try the
+  <a href="https://gtsam.org/tutorials/intro.html">GTSAM tutorial</a>.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "why can't a rotation be
+  optimised like a vector?", "what is a pose graph, and how is it different from bundle
+  adjustment?", "what makes a factor graph sparse, and why does that matter?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/factor-graphs.html">factor graphs and GTSAM</a> ·
+<a href="../reference/notation.html">notation</a> · <a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0007-measuring-vo.html">← Module 6: Measuring a VO</a>
+  <a href="0009-bundle-adjustment.html">Module 8: Sliding-window bundle adjustment →</a>
+</nav>
+
+</main>
+</body>
+</html>

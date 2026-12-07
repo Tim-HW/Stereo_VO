@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 9 · ROS 2 and your own camera · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 9 of 9</nav>
+
+<p class="kicker">Module 9 · 30 minutes</p>
+<h1>ROS 2 and your own camera</h1>
+<p class="subtitle">From a dataset to a robot: the live node, the frames ROS expects, and what
+to check before you trust a stereo VO on your own hardware.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 9</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Run twin_vo as a ROS 2 node, convert its camera poses into a REP 103 body frame for the rest
+  of a robot, read a stereo calibration, and size a baseline for the depths you need.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="1">
+  <p class="q">What happens to a pose that leaves twin_vo's sliding window?</p>
+  <div class="options">
+    <button>It is deleted with all its factors</button>
+    <button>It becomes a prior on the window</button>
+    <button>It is reset to the PnP estimate</button>
+    <button>It is kept and re-optimised every frame</button>
+  </div>
+  <p class="feedback">Its variable is removed, its information stays as a prior on the window
+  (<a href="0009-bundle-adjustment.html">module 8</a>).</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">A VO is shifted by a constant 2 m from the ground truth but otherwise perfect. Its KITTI drift is</p>
+  <div class="options">
+    <button>2 % of the distance</button>
+    <button>2 m on every segment</button>
+    <button>larger on the short segments</button>
+    <button>zero on every single segment</button>
+  </div>
+  <p class="feedback">KITTI drift compares motions over segments, and an offset changes no motion
+  (<a href="0007-measuring-vo.html">module 6</a>).</p>
+</div>
+</div>
+
+<h2>The live node <span class="time">2 min</span></h2>
+
+<p>Everything so far ran offline. The same <code>StereoOdometry</code> class runs inside a ROS 2
+node,
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_vo_node.cpp"><code>stereo_vo_node</code></a>,
+which subscribes to a left and a right image topic, pairs them by <em>exact</em> timestamp,
+and publishes a <code>nav_msgs/Odometry</code> on <code>/stereo_vo/odometry</code> plus a TF
+from <code>odom</code> to <code>camera_optical</code>. The launch file plays KITTI through a reader
+node that publishes the images as a camera driver would:</p>
+
+<pre><code><span class="c"># with Docker: build, then launch</span>
+./run.sh
+<span class="c"># or, inside the dev container</span>
+ros2 launch twin_vo kitti_stereo_vo.launch.py sequence:=00</code></pre>
+
+<p>For your own camera, point <code>left_topic</code> and <code>right_topic</code> at its driver
+and <code>calibration_path</code> at its calibration, set <code>ground_truth_topic</code> to
+<code>""</code>, and the node runs unchanged.</p>
+
+<h2>Frames: optical vs body <span class="time">4 min</span></h2>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-label="Two coordinate frames drawn from behind and above the car. Left, the camera optical frame: z forward, x right, y down. Right, the REP 103 body frame: x forward, y left, z up." style="width:100%;height:auto;font-family:system-ui,sans-serif;font-size:14px">
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a23b2a"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d32"/></marker>
+  </defs>
+  <text x="20" y="22" fill="#5f6368">camera optical frame (VO poses)</text>
+  <line x1="140" y1="115" x2="215" y2="65" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ab)"/>
+  <line x1="140" y1="115" x2="240" y2="130" stroke="#a23b2a" stroke-width="3" marker-end="url(#ar)"/>
+  <line x1="140" y1="115" x2="140" y2="200" stroke="#2f7d32" stroke-width="3" marker-end="url(#ag)"/>
+  <text x="222" y="62" fill="#1d4ed8">z forward</text>
+  <text x="246" y="136" fill="#a23b2a">x right</text>
+  <text x="148" y="206" fill="#2f7d32">y down</text>
+  <text x="350" y="22" fill="#5f6368">REP 103 body frame (the robot)</text>
+  <line x1="480" y1="130" x2="555" y2="80" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ab)"/>
+  <line x1="480" y1="130" x2="380" y2="115" stroke="#a23b2a" stroke-width="3" marker-end="url(#ar)"/>
+  <line x1="480" y1="130" x2="480" y2="45" stroke="#2f7d32" stroke-width="3" marker-end="url(#ag)"/>
+  <text x="562" y="78" fill="#1d4ed8">x forward</text>
+  <text x="340" y="106" fill="#a23b2a">y left</text>
+  <text x="488" y="46" fill="#2f7d32">z up</text>
+</svg>
+<figcaption>Both frames drawn from behind and above the car. Same colour, same physical axis; the
+arrow shows which way each frame counts as positive. Optical <var>z</var> is body <var>x</var>,
+optical <var>x</var> is body −<var>y</var>, optical <var>y</var> is body −<var>z</var>.</figcaption>
+</figure>
+
+<p>VO poses use the camera's optical convention. A ROS robot uses REP 103: <var>x</var> forward,
+<var>y</var> left, <var>z</var> up for bodies, and an <code>_optical</code> frame with <var>z</var>
+forward, <var>x</var> right, <var>y</var> down for cameras.<span class="sidenote-number"></span><span class="sidenote"><a href="https://www.ros.org/reps/rep-0103.html">REP
+103: Standard Units of Measure and Coordinate Conventions</a>, sections "Axis Orientation" and
+"Suffix Frames".</span> The camera is bolted to the robot at a fixed
+<var>T</var><sub>body_cam</sub>. Since twin_vo's world is the first camera pose, the odometry the
+rest of the robot wants, the body's pose in its first body frame, is</p>
+
+<p class="eq"><var>T</var><sub>odom_body</sub> = <var>T</var><sub>body_cam</sub> · <var>T</var><sub>w_c</sub> · <var>T</var><sub>body_cam</sub><sup>−1</sup>
+<span class="label">(change of frame)</span></p>
+
+<p>Read it with module 0's rule: body_<u>cam</u> · <u>cam₀</u>_<u>cam</u> · <u>cam</u>_body. Lab 9
+writes this. twin_vo itself publishes the camera frame and leaves the mounting to a static
+transform, as the node's header says.</p>
+
+<h2>Where VO fits: the odom frame <span class="time">2 min</span></h2>
+
+<p>REP 105 defines the frames of a mobile robot. The <code>odom</code> frame is world-fixed;
+the robot's pose in it "can drift over time, without any bounds" but "is guaranteed to be
+continuous", and visual odometry is named as a typical source.<span class="sidenote-number"></span><span class="sidenote"><a href="https://www.ros.org/reps/rep-0105.html">REP
+105: Coordinate Frames for Mobile Platforms</a>, section "odom".</span> That is exactly what
+modules 0–8 built: smooth, locally accurate, drifting. Correcting the drift (with GPS, a map, or
+loop closures) is the job of a separate <code>map</code> → <code>odom</code> transform, which is
+SLAM's territory.</p>
+
+<h2>Your own stereo camera <span class="time">2 min</span></h2>
+
+<ul>
+  <li><strong>Calibrate</strong> both cameras and their relative pose with a checkerboard; ROS's
+  <a href="https://docs.ros.org/en/rolling/p/camera_calibration/"><code>camera_calibration</code></a>
+  package has a stereo mode. Everything in modules 1–8 assumes rectified images.</li>
+  <li><strong>Size the baseline</strong> for your depths with module 1:
+  δ<var>Z</var> = <var>Z</var><sup>2</sup>/(<var>f<sub>x</sub></var><var>b</var>) · δ<var>d</var>.
+  A 12 cm rig with <var>f<sub>x</sub></var> = 450 px loses about 0.9 m at 10 m per half pixel,
+  seven times worse than KITTI. Indoors that is fine, on a road it is not.</li>
+  <li><strong>Synchronise</strong> the two cameras. Pairing by exact timestamp assumes both
+  images were taken at the same instant; on a moving robot, a few milliseconds apart means the
+  two views no longer obey the same-row geometry.</li>
+  <li><strong>Watch the logs</strong>: "PnP failed, using constant velocity" and dropped frames
+  mean the front-end or the CPU is struggling, before the trajectory shows it.</li>
+</ul>
+
+<h2>Lab 9: from a dataset to a robot <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab09_ros_camera</code></pre>
+  <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab09_ros_camera/exercise.cpp"><code>course/labs/lab09_ros_camera/exercise.cpp</code></a>.
+  Write <code>configFromKittiCalib()</code>: parse the <code>P0:</code> and <code>P1:</code> lines of
+  <code>calib.txt</code> (the format is in the header) and recover the baseline from
+  <var>P</var><sub>1</sub>[0,3] = −<var>f<sub>x</sub></var><var>b</var>. Then
+  <code>bodyFromOptical()</code>: its columns are the optical axes written in body coordinates,
+  straight from the figure above. Last, <code>toBodyFrame()</code>.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab09_ros_camera</code></pre>
+  <p class="expected">Part 1 reads KITTI's calibration (it must match <code>config/kitti.yaml</code>:
+  baseline 0.537 m) and a small indoor rig's. Part 2 converts 1 000 ground-truth poses into the
+  body frame: the car must drive along its own +<var>x</var>, and its height must stay small
+  compared with the distance (KITTI 00 climbs about 11 m over 715 m).</p></li>
+
+  <li><strong>Read</strong> the last line: after 1 000 frames the car is at <var>x</var> 330 m,
+  <var>y</var> 185 m in the <code>odom</code> frame, facing almost backwards (yaw −176°). Is it to
+  the left or the right of its starting direction?</li>
+</ol>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">In REP 103, a forward-looking camera's optical <var>z</var> axis points along the body's</p>
+  <div class="options">
+    <button>+<var>z</var> axis, pointing up</button>
+    <button>−<var>y</var> axis, pointing right</button>
+    <button>+<var>x</var> axis, pointing forward</button>
+    <button>+<var>y</var> axis, pointing left</button>
+  </div>
+  <p class="feedback">Optical <var>z</var> is the viewing direction, which for a forward camera is
+  the body's <var>x</var>. Optical <var>x</var> (right) is body −<var>y</var>.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">According to REP 105, which frame should a VO publish into?</p>
+  <div class="options">
+    <button><code>odom</code>, continuous but drifting</button>
+    <button><code>map</code>, drift-free but jumpy</button>
+    <button><code>earth</code>, planet-fixed and global</button>
+    <button><code>base_link</code>, the robot itself</button>
+  </div>
+  <p class="feedback">REP 105 names visual odometry as a typical source of the <code>odom</code>
+  frame: smooth, no jumps, unbounded drift.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">You swap KITTI's 54 cm stereo rig for a 12 cm one with the same focal length. At 20 m, the depth error per pixel of disparity error becomes</p>
+  <div class="options">
+    <button>roughly unchanged from before</button>
+    <button>about twice as large</button>
+    <button>about half as large</button>
+    <button>about 4.5 times larger</button>
+  </div>
+  <p class="feedback">δ<var>Z</var> ∝ 1/<var>b</var>, and 0.537 / 0.12 ≈ 4.5.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Why must the two cameras of a VO rig be synchronised?</p>
+  <div class="options">
+    <button>ROS cannot publish two topics without sync</button>
+    <button>Stereo geometry assumes one instant for both</button>
+    <button>KLT needs both images at equal exposure</button>
+    <button>The baseline changes when the robot moves</button>
+  </div>
+  <p class="feedback">If the robot moves between the two exposures, the right image is taken from
+  a different place than the calibration says, and disparities, so depths, are wrong.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  <a href="https://www.ros.org/reps/rep-0105.html">REP 105: Coordinate Frames for Mobile
+  Platforms</a>, about 10 minutes, with <a href="https://www.ros.org/reps/rep-0103.html">REP
+  103</a> for the axis conventions. These two short documents decide how your VO plugs into every
+  other ROS package on the robot.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "how would I fuse this VO with
+  wheel odometry and an IMU?", "what does a <code>map</code> → <code>odom</code> transform look like
+  in practice?", "what changes for a camera that looks down or sideways?" For questions about
+  running ROS on a real robot, the <a href="https://discourse.ros.org/">ROS Discourse</a> is the
+  place to ask other practitioners.
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/notation.html">notation</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0009-bundle-adjustment.html">← Module 8: Sliding-window bundle adjustment</a>
+  <a href="../index.html">Course home →</a>
+</nav>
+
+</main>
+</body>
+</html>

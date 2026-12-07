@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front-end cheat sheet · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Reference ·
+<a href="../lessons/0003-fast-corners.html">Module 2</a> ·
+<a href="../lessons/0004-optical-flow.html">Module 3</a> ·
+<a href="../lessons/0005-stereo-matching.html">Module 4</a></nav>
+
+<p class="kicker">Reference sheet</p>
+<h1>Front-end cheat sheet</h1>
+<p class="subtitle">Detect, track, match: what each step computes, how it fails, and twin_vo's
+settings.</p>
+
+<h2>One frame of the front-end</h2>
+<ol>
+  <li><strong>Track</strong> last frame's features into the new left image (KLT), forward and
+  back; drop tracks that do not return within 1 px.</li>
+  <li><strong>Motion</strong> from the tracks that had depth last frame (PnP + RANSAC, see the
+  <a href="motion.html">motion sheet</a>); stop tracking the PnP outliers.</li>
+  <li><strong>Top up</strong> with new FAST corners if fewer than 300 remain, back up to 700,
+  spread out.</li>
+  <li><strong>Stereo-match</strong> every feature into the right image for its depth.</li>
+</ol>
+<p>Code: <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_odometry.cpp"><code>stereo_odometry.cpp</code></a>,
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp"><code>frontend/feature_tracker.cpp</code></a>,
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp"><code>frontend/stereo_matcher.cpp</code></a>.</p>
+
+<h2>FAST corners <span class="time">module 2</span></h2>
+<table>
+  <tr><th>Item</th><th>Rule</th></tr>
+  <tr><td>Segment test</td><td><var>p</var> is a corner if <var>n</var> contiguous pixels of the 16 on a radius-3 circle are all &gt; <var>I<sub>p</sub></var> + <var>t</var>, or all &lt; <var>I<sub>p</sub></var> − <var>t</var>. The circle wraps around.</td></tr>
+  <tr><td>FAST-9</td><td><var>n</var> = 9: the most repeatable. Must be &gt; 8, or straight edges pass.</td></tr>
+  <tr><td>Non-max suppression</td><td>Keep a corner only if its score beats its neighbours'.</td></tr>
+  <tr><td>Spreading</td><td>Strongest first, at least 10 px from any kept feature, 8 px from the border.</td></tr>
+  <tr><td>twin_vo</td><td><var>t</var> = 20, suppression on, top up below 300 to 700.</td></tr>
+</table>
+
+<h2>KLT optical flow <span class="time">module 3</span></h2>
+<p class="eq"><var>G</var> δ = −<var>b</var>, &emsp; <var>G</var> = Σ [<var>I<sub>x</sub></var><sup>2</sup>, <var>I<sub>x</sub>I<sub>y</sub></var>; <var>I<sub>x</sub>I<sub>y</sub></var>, <var>I<sub>y</sub></var><sup>2</sup>],
+&emsp; <var>b</var> = Σ [<var>I<sub>x</sub>I<sub>t</sub></var>; <var>I<sub>y</sub>I<sub>t</sub></var>]</p>
+<table>
+  <tr><th>Item</th><th>Rule</th></tr>
+  <tr><td>Brightness constancy</td><td><var>I</var>(<var>x</var>) = <var>J</var>(<var>x</var> + <var>d</var>); linearised: <var>I<sub>x</sub></var>δ<sub>x</sub> + <var>I<sub>y</sub></var>δ<sub>y</sub> = −<var>I<sub>t</sub></var></td></tr>
+  <tr><td>Aperture problem</td><td>One pixel only fixes the motion along its gradient.</td></tr>
+  <tr><td>Eigenvalues of <var>G</var></td><td>both small: flat · one small: edge · both large: corner. Track only if min(λ<sub>1</sub>, λ<sub>2</sub>) &gt; λ (Shi-Tomasi).</td></tr>
+  <tr><td>Iterations</td><td>Solve, move <var>d</var> by δ, recompute <var>I<sub>t</sub></var>, repeat until δ is tiny.</td></tr>
+  <tr><td>Pyramid</td><td><var>L<sub>m</sub></var> levels multiply the largest trackable motion by 2<sup><var>L<sub>m</sub></var>+1</sup> − 1 (15 for 3).</td></tr>
+  <tr><td>twin_vo</td><td>21 × 21 window, 3 pyramid levels, 30 iterations or 0.01 px, forward-backward check at 1 px.</td></tr>
+</table>
+
+<h2>Stereo matching <span class="time">module 4</span></h2>
+<table>
+  <tr><th>Item</th><th>Rule</th></tr>
+  <tr><td>Search</td><td>Rectified: same row, <var>u</var><sub>R</sub> = <var>u</var><sub>L</sub> − <var>d</var>, <var>d</var> ≥ 0.</td></tr>
+  <tr><td>SSD</td><td>Σ<sub>window</sub> [<var>L</var>(<var>x</var>, <var>y</var>) − <var>R</var>(<var>x</var> − <var>d</var>, <var>y</var>)]<sup>2</sup>, lowest wins.</td></tr>
+  <tr><td>Sub-pixel</td><td><var>d</var>* = <var>d</var> + (<var>c</var><sub>−</sub> − <var>c</var><sub>+</sub>) / (2(<var>c</var><sub>−</sub> − 2<var>c</var><sub>0</sub> + <var>c</var><sub>+</sub>))</td></tr>
+  <tr><td>Uniqueness</td><td>Accept if <var>c</var><sub>best</sub> &lt; 0.8 × the best cost more than 1 step away.</td></tr>
+  <tr><td>Fails on</td><td>Repeating texture, flat areas, occlusions, depth edges.</td></tr>
+  <tr><td>twin_vo</td><td>KLT left → right and back. Reject if |Δ<var>v</var>| &gt; 1.5 px, <var>d</var> ∉ [1, 250] px, round trip &gt; 1 px, or <var>Z</var> &gt; 80 m.</td></tr>
+</table>
+
+<h2>Which check catches what</h2>
+<table>
+  <tr><th>Problem</th><th>Caught by</th></tr>
+  <tr><td>Flat patch or edge</td><td>KLT's minimum-eigenvalue test</td></tr>
+  <tr><td>Track jumped or slid along an edge</td><td>Forward-backward check (1 px)</td></tr>
+  <tr><td>Wrong stereo match</td><td>Same-row check, left-right consistency, uniqueness (block matching)</td></tr>
+  <tr><td>Far, imprecise depth</td><td>Maximum depth (80 m)</td></tr>
+  <tr><td>Point on a moving object</td><td>PnP RANSAC (module 5), then the Huber kernel in BA (module 8)</td></tr>
+</table>
+
+</div>
+</body>
+</html>

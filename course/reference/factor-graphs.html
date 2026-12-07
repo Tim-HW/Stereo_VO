@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factor graphs and GTSAM · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Reference ·
+<a href="../lessons/0008-factor-graphs.html">Module 7</a> ·
+<a href="../lessons/0009-bundle-adjustment.html">Module 8</a></nav>
+
+<p class="kicker">Reference sheet</p>
+<h1>Factor graphs and GTSAM</h1>
+<p class="subtitle">The ideas in five lines, and every GTSAM call the labs and twin_vo use.</p>
+
+<h2>Ideas</h2>
+<table>
+  <tr><th>Term</th><th>Meaning</th></tr>
+  <tr><td>Variable</td><td>An unknown: a pose <var>X</var>(<var>k</var>), a landmark <var>L</var>(<var>j</var>).</td></tr>
+  <tr><td>Factor</td><td>One measurement or prior, connected to the variables it involves; error <var>h</var>(<var>X</var>) − <var>z</var>.</td></tr>
+  <tr><td>MAP estimate</td><td>With Gaussian noise: argmin Σ ‖<var>h</var><sub><var>k</var></sub>(<var>X</var>) − <var>z</var><sub><var>k</var></sub>‖²<sub>Σ</sub>, a nonlinear least-squares problem, solved iteratively from an initial guess.</td></tr>
+  <tr><td>Noise model</td><td>Weight 1/σ²: small σ, stiff factor.</td></tr>
+  <tr><td>Robust kernel</td><td>Huber: quadratic up to <var>k</var>σ, linear beyond (<var>k</var> = 1.345). Limits an outlier's pull.</td></tr>
+  <tr><td>Marginal covariance</td><td>Uncertainty of one variable given all factors. Grows along a chain; loop closures shrink it.</td></tr>
+  <tr><td>Bundle adjustment</td><td>Poses and landmarks optimised together on reprojection errors.</td></tr>
+  <tr><td>Marginalisation</td><td>Remove a variable, keep its information as a prior on its neighbours.</td></tr>
+</table>
+
+<h2>GTSAM calls</h2>
+<pre><code><span class="c">// Keys</span>
+using gtsam::symbol_shorthand::X;   <span class="c">// X(i): pose i</span>
+using gtsam::symbol_shorthand::L;   <span class="c">// L(j): landmark j</span>
+
+<span class="c">// Noise models</span>
+auto prior = gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector3(1e-3, 1e-3, 1e-3));   <span class="c">// Pose2: x, y, θ</span>
+auto odo   = gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector3(0.1, 0.1, 0.02));
+auto pix   = gtsam::noiseModel::Isotropic::Sigma(3, 1.0);                             <span class="c">// stereo: 1 px</span>
+auto robust = gtsam::noiseModel::Robust::Create(
+    gtsam::noiseModel::mEstimator::Huber::Create(1.345), pix);
+<span class="c">// Pose3 sigmas are ordered rotation (rad) first, then translation (m)</span>
+
+<span class="c">// Graph</span>
+gtsam::NonlinearFactorGraph graph;
+graph.addPrior(X(0), gtsam::Pose2(), prior);
+graph.emplace_shared&lt;gtsam::BetweenFactor&lt;gtsam::Pose2&gt;&gt;(X(i), X(j), T_i_j, odo);
+
+<span class="c">// Stereo factor (module 8)</span>
+auto K = std::make_shared&lt;gtsam::Cal3_S2Stereo&gt;(fx, fy, 0.0, cx, cy, baseline);
+graph.emplace_shared&lt;gtsam::GenericStereoFactor&lt;gtsam::Pose3, gtsam::Point3&gt;&gt;(
+    gtsam::StereoPoint2(uL, uR, v), robust, X(k), L(j), K);
+
+<span class="c">// Initial values: one per variable</span>
+gtsam::Values initial;
+initial.insert(X(i), pose_guess);
+initial.insert(L(j), point_guess);
+
+<span class="c">// Solve</span>
+gtsam::Values result = gtsam::LevenbergMarquardtOptimizer(graph, initial).optimize();
+gtsam::Pose2 x5 = result.at&lt;gtsam::Pose2&gt;(X(5));
+
+<span class="c">// Uncertainty</span>
+gtsam::Marginals marginals(graph, result);
+gtsam::Matrix cov = marginals.marginalCovariance(X(5));   <span class="c">// 3 × 3 for Pose2</span>
+
+<span class="c">// Projection check (module 8)</span>
+gtsam::StereoCamera camera(T_w_c, K);
+gtsam::StereoPoint2 z = camera.project(p_w);              <span class="c">// (uL, uR, v)</span></code></pre>
+
+<h2>Sliding window in twin_vo</h2>
+<pre><code>gtsam::IncrementalFixedLagSmoother smoother(lag, isam2_params);   <span class="c">// lag = 10 frames</span>
+gtsam::FixedLagSmoother::KeyTimestampMap stamps;
+stamps[X(k)] = k;                                <span class="c">// a variable's "time": older than lag → marginalised</span>
+smoother.update(new_factors, new_values, stamps);
+gtsam::Pose3 pose = smoother.calculateEstimate&lt;gtsam::Pose3&gt;(X(k));</code></pre>
+<p>Code: <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp"><code>backend/sliding_window_ba.cpp</code></a>.</p>
+
+<h2>Common errors</h2>
+<table>
+  <tr><th>Message or symptom</th><th>Usual cause</th></tr>
+  <tr><td><code>IndeterminateSystemException</code> (older name: <code>IndeterminantLinearSystemException</code>)</td><td>A variable is not constrained enough: no prior fixing the world frame, or a landmark seen only once. twin_vo restarts its window when this happens.</td></tr>
+  <tr><td><code>ValuesKeyDoesNotExist</code></td><td>A factor uses a key with no initial value, or one already marginalised.</td></tr>
+  <tr><td>Result equals the initial guess</td><td>Nothing in the graph disagrees with it (e.g. only a chain of between factors).</td></tr>
+  <tr><td>One measurement bends everything</td><td>An outlier without a robust kernel.</td></tr>
+</table>
+
+<p class="expected">Further reading: Dellaert &amp; Kaess, <a href="https://www.cs.cmu.edu/~kaess/pub/Dellaert17fnt.pdf"><em>Factor
+Graphs for Robot Perception</em></a>, 2017 · <a href="https://gtsam.org/tutorials/intro.html">GTSAM tutorial</a>.</p>
+
+</div>
+</body>
+</html>

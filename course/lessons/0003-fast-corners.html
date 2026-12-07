@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 2 · Corner features (FAST) · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/fast-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 2 of 9</nav>
+
+<p class="kicker">Module 2 · 30 minutes</p>
+<h1>Corner features (FAST)</h1>
+<p class="subtitle">Which pixels are worth following from one frame to the next, how to find
+thousands of them in a millisecond, and why where they are matters as much as how many.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 2</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Run the FAST segment test on a pixel by hand, write it in C++ so that it agrees with
+  OpenCV's detector pixel for pixel, and spread a budget of features over the whole image.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<p>From memory first: <a href="0001-big-picture.html">module 0</a> and
+<a href="0002-stereo-geometry.html">module 1</a>.</p>
+
+<div id="recall">
+<div class="quiz" data-answer="2">
+  <p class="q">A feature has a disparity of 4.8 px on KITTI (<var>f<sub>x</sub></var><var>b</var> ≈ 386 px·m).
+  Roughly how far is it, and how good is that depth?</p>
+  <div class="options">
+    <button>About 8 m, with centimetre-level depth error</button>
+    <button>About 40 m, with centimetre-level depth error</button>
+    <button>About 80 m, with metre-level depth error</button>
+    <button>About 8 m, with metre-level depth error</button>
+  </div>
+  <p class="feedback">386 / 4.8 ≈ 80 m, and δ<var>Z</var> = <var>Z</var>²/(<var>f<sub>x</sub></var><var>b</var>) · δ<var>d</var>
+  ≈ 8 m for half a pixel. That is why twin_vo drops stereo points beyond 80 m.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Why can a stereo VO measure the length of its motion in metres, and a single camera cannot?</p>
+  <div class="options">
+    <button>The known baseline fixes the scale</button>
+    <button>Two cameras see a wider view</button>
+    <button>Stereo images have less pixel noise</button>
+    <button>The right image gives the heading</button>
+  </div>
+  <p class="feedback">One camera sees the world up to an unknown scale: a scene twice as big, twice
+  as far, looks the same. The baseline <var>b</var> is a known length in metres, and
+  <var>Z</var> = <var>f<sub>x</sub></var><var>b</var>/<var>d</var> carries it into every depth.</p>
+</div>
+</div>
+
+<h2>What makes a good feature <span class="time">3 min</span></h2>
+
+<p>VO follows a few hundred image points from frame to frame (module 3) and uses their motion to
+compute the camera's (module 5). A point is only useful if it can be found again: the small
+patch around it must not look like the patches next to it.</p>
+
+<ul>
+  <li>On a <strong>flat</strong> patch (sky, a white wall) every neighbour looks the same: the point
+  could be anywhere.</li>
+  <li>On an <strong>edge</strong> the patch is unique across the edge, but slides along it without
+  changing: the position along the edge is unknown.</li>
+  <li>At a <strong>corner</strong> the patch changes whichever way it moves: the point is pinned in
+  both directions.</li>
+</ul>
+
+<p>Module 3 turns this into a number (the eigenvalues of the structure tensor). This module uses a
+much cheaper test, designed to run on every pixel of every frame.</p>
+
+<h2>The segment test <span class="time">4 min</span></h2>
+
+<p>FAST (<em>Features from Accelerated Segment Test</em>) looks at the 16 pixels on a circle of
+radius 3 around a candidate pixel <var>p</var>, with intensity <var>I<sub>p</sub></var>, and a
+threshold <var>t</var>:</p>
+
+<p class="eq"><var>p</var> is a corner if <var>n</var> <em>contiguous</em> circle pixels are all
+brighter than <var>I<sub>p</sub></var> + <var>t</var>, or all darker than <var>I<sub>p</sub></var> − <var>t</var>
+<span class="label">(segment test)</span></p>
+
+<p>The circle wraps around: pixel 15 is next to pixel 0. The original detector used
+<var>n</var> = 12, because then a quick test on the four compass pixels 1, 5, 9, 13 rejects most
+non-corners.<span class="sidenote-number"></span><span class="sidenote">Rosten &amp; Drummond,
+<a href="https://www.edwardrosten.com/work/rosten_2006_machine.pdf"><em>Machine learning for
+high-speed corner detection</em></a>, ECCV 2006, section 2.1. They then learn a decision tree that
+asks on average 2.26 questions per pixel for <var>n</var> = 9 (section 2.4).</span> Later work
+found <var>n</var> = 9 the most repeatable, that is, most likely to fire on the same scene points
+again in another image.<span class="sidenote-number"></span><span class="sidenote">Rosten, Porter
+&amp; Drummond, <a href="https://arxiv.org/abs/0810.2434"><em>Faster and better: a machine learning
+approach to corner detection</em></a>, arXiv 0810.2434: "<var>n</var> = 9 produces the best
+repeatability results".</span> That is FAST-9, the variant OpenCV uses by default and twin_vo
+calls in
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L32"><code>feature_tracker.cpp</code></a>
+with <var>t</var> = 20:</p>
+
+<pre><code>detector_(cv::FastFeatureDetector::create(kFastThreshold, true))  <span class="c">// t = 20, non-max suppression on</span></code></pre>
+
+<p>Play with the test. A 90° wedge leaves an arc of 11 or 12 darker pixels: a corner. A 180° edge
+leaves only 7 or 8: rejected, which is exactly why <var>n</var> must be more than half the
+circle. Raise <var>t</var> and fewer, stronger corners survive.</p>
+
+<div class="sim" data-sim="fast"></div>
+
+<p>The test fires in clusters: the pixels next to a corner usually pass too. <strong>Non-maximal
+suppression</strong> keeps only the pixel whose score (how strongly it passes) is highest among its
+neighbours (the <code>true</code> in the call above).</p>
+
+<h2>Where the features are <span class="time">3 min</span></h2>
+
+<p>On a KITTI frame FAST finds thousands of corners, most of them in the trees, where the texture
+is strongest. Keeping only the strongest 700 puts nearly all of them there. But motion estimation
+works best with points spread over the image, near and far, left and right: points bunched in
+one corner constrain the camera's rotation and translation poorly, much like a table standing
+on legs that are all on one side.</p>
+
+<p>twin_vo therefore spreads its features in
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L63-L82"><code>FeatureTracker::topUp()</code></a>:
+strongest first, but never within 10 px of a feature it already has, nor within 8 px of the
+border. It only tops up when tracking has dropped below <code>features_min: 300</code>, back up to
+<code>features_max: 700</code>, so long tracks are kept rather than replaced.</p>
+
+<h2>Lab 2: FAST on KITTI <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab02_fast</code></pre>
+  <p class="expected">Expected: <code>[FAIL]</code> lines (and one check that passes because an
+  empty function rejects everything).</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab02_fast/exercise.cpp"><code>course/labs/lab02_fast/exercise.cpp</code></a>
+  and write <code>isFastCorner()</code>. The circle offsets <code>kCircle</code> and
+  <code>kContiguous = 9</code> are in the header. Classify each circle pixel as brighter, darker
+  or similar, then look for 9 in a row; the easy way to handle the wrap-around is to walk the
+  circle twice.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab02_fast</code></pre>
+  <p class="expected">Part 1 runs your test on every pixel of KITTI 00 frame 0 and compares it
+  with OpenCV's FAST-9 without suppression: both should find 18 964 corners, the same ones.</p></li>
+
+  <li><strong>Write</strong> <code>spreadFeatures()</code>: sort by <code>response</code>, then keep a
+  corner only if it is far enough from the border and from every corner already kept.
+  <p class="expected">Part 2 checks the spacing and the border, then measures coverage on a grid:
+  about 92 % of the cells get a feature, against 62 % for the 700 strongest.</p></li>
+
+  <li><strong>Look</strong> at <code>lab02_features.png</code>: where did the strongest corners
+  go, and what does the spread selection add on the road?</li>
+</ol>
+
+<figure>
+  <img src="../assets/img/lab02-features.jpg" alt="Two copies of KITTI frame 0. Top: the 700 strongest FAST corners, almost all in the trees and on a bright window. Bottom: 700 spread corners covering trees, cars, the road and the buildings.">
+  <figcaption>What your <code>lab02_features.png</code> should look like. Top: the 700 strongest
+  corners crowd into the trees. Bottom: the same budget, spread; now the road, the cars and the
+  far end of the street are covered too.</figcaption>
+</figure>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="3">
+  <p class="q">A pixel sits on a straight, sharp edge. About 8 circle pixels are darker, 8 similar.
+  What does FAST-9 say?</p>
+  <div class="options">
+    <button>A corner, because eight of the pixels differ</button>
+    <button>A corner, because the edge is very sharp</button>
+    <button>Not a corner, the threshold is too high</button>
+    <button>Not a corner, the arc is too short</button>
+  </div>
+  <p class="feedback">An edge cuts the circle roughly in half, so the longest arc is about 8, one
+  short of 9. That is why <var>n</var> has to be more than half of 16.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">You raise the FAST threshold <var>t</var> from 20 to 60. What happens?</p>
+  <div class="options">
+    <button>More corners, mostly in flat areas</button>
+    <button>Fewer corners, only very contrasted ones</button>
+    <button>The same corners, but found faster</button>
+    <button>Fewer corners, but spread more evenly</button>
+  </div>
+  <p class="feedback">A circle pixel must differ from <var>I<sub>p</sub></var> by more than
+  <var>t</var>, so a higher threshold keeps only high-contrast corners. Spreading is a separate step.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Why does twin_vo spread its features instead of keeping the 700 strongest?</p>
+  <div class="options">
+    <button>Spread points constrain the motion better</button>
+    <button>Strong corners are harder to track</button>
+    <button>Spread points are faster to detect</button>
+    <button>The strongest corners have no depth</button>
+  </div>
+  <p class="feedback">Clustered points (all in one tree) leave the camera motion poorly determined.
+  Points all over the image, near and far, pin it down from every side.</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">Why must the arc of brighter or darker pixels be <em>contiguous</em>?</p>
+  <div class="options">
+    <button>It makes the test run much faster</button>
+    <button>It removes the need for a threshold</button>
+    <button>It separates corners from noise and lines</button>
+    <button>It makes the response depend on rotation</button>
+  </div>
+  <p class="feedback">Scattered differing pixels come from noise or texture; a thin line crossing
+  the circle gives two short arcs. One long unbroken arc is what a corner looks like.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Rosten &amp; Drummond, <a href="https://www.edwardrosten.com/work/rosten_2006_machine.pdf"><em>Machine
+  learning for high-speed corner detection</em></a>, ECCV 2006. Read section 2 (the segment test,
+  the learned decision tree and non-maximal suppression), about 10 minutes. For why
+  <var>n</var> = 9, see the follow-up, <a href="https://arxiv.org/abs/0810.2434"><em>Faster and
+  better</em></a>, section VI on repeatability.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "why does FAST also fire on
+  small blobs?", "how does FAST compare with ORB or Shi-Tomasi corners?", "what would happen to
+  VO if all features were on one moving car?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/front-end.html">front-end cheat sheet</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0002-stereo-geometry.html">← Module 1: Stereo geometry</a>
+  <a href="0004-optical-flow.html">Module 3: Optical flow (KLT) →</a>
+</nav>
+
+</main>
+</body>
+</html>

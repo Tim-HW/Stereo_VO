@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 4 · Stereo matching · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/ssd-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 4 of 9</nav>
+
+<p class="kicker">Module 4 · 30 minutes</p>
+<h1>Stereo matching</h1>
+<p class="subtitle">Finding each left-image feature in the right image, to a fraction of a pixel,
+and refusing the matches that might be wrong.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 4</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Write a block matcher with sub-pixel refinement and a uniqueness test, explain when it fails,
+  and compare it with the KLT-based matcher twin_vo actually uses.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="0">
+  <p class="q">In a rectified stereo pair, where is the right-image match of the left pixel (<var>u</var>, <var>v</var>)?</p>
+  <div class="options">
+    <button>On row <var>v</var>, at or left of <var>u</var></button>
+    <button>On row <var>v</var>, at or right of <var>u</var></button>
+    <button>On column <var>u</var>, at or above row <var>v</var></button>
+    <button>Anywhere in a small square around the pixel</button>
+  </div>
+  <p class="feedback">Rectification puts a point on the same row in both images, and
+  <var>u</var><sub>R</sub> = <var>u</var><sub>L</sub> − <var>d</var> with <var>d</var> ≥ 0
+  (<a href="0002-stereo-geometry.html">module 1</a>).</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">Lucas-Kanade refuses to track a window when</p>
+  <div class="options">
+    <button>its larger eigenvalue is very large</button>
+    <button>its pixels are brighter than average</button>
+    <button>its smaller eigenvalue is too small</button>
+    <button>its motion is under one pixel</button>
+  </div>
+  <p class="feedback">A small λ<sub>2</sub> means a flat patch or an edge: the 2 × 2 system has
+  no unique solution (<a href="0004-optical-flow.html">module 3</a>).</p>
+</div>
+</div>
+
+<h2>A one-dimensional search <span class="time">3 min</span></h2>
+
+<p>Module 1 turned a disparity into a depth; this module finds the disparity. For every feature
+of the left image we need its column <var>u</var><sub>R</sub> in the right image. Without
+rectification the match would lie somewhere on an <em>epipolar line</em>, a different, slanted line
+for every feature. Rectification makes every epipolar line a horizontal row, so the search is
+along one row, to the left.<span class="sidenote-number"></span><span class="sidenote">Fraundorfer
+&amp; Scaramuzza, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_II_Scaramuzza.pdf"><em>Visual
+Odometry, Part II</em></a>, 2012, section "Feature Matching": rectified images let the match be
+searched "across those features in the right (left) image, which lie on the same row".</span></p>
+
+<p>Comparing single pixels is hopeless: thousands of pixels share the same grey level. So we
+compare <strong>blocks</strong>, a small window around the pixel, and measure how different two
+windows are with the sum of squared differences:</p>
+
+<p class="eq">SSD(<var>d</var>) = Σ<sub>window</sub> [ <var>L</var>(<var>x</var>, <var>y</var>) − <var>R</var>(<var>x</var> − <var>d</var>, <var>y</var>) ]<sup>2</sup>
+<span class="label">(block matching)</span></p>
+
+<p>Compute it for every <var>d</var> from 0 to the largest disparity, and keep the lowest. SSD,
+normalised cross-correlation and the Census transform are the usual choices for stereo.</p>
+
+<h2>Sub-pixel, and knowing when to say no <span class="time">4 min</span></h2>
+
+<p>The best integer <var>d</var> is not good enough: module 1 showed half a pixel is worth
+metres at 40 m. Near its minimum the cost curve is close to a parabola; fit one through the
+costs <var>c</var><sub>−</sub>, <var>c</var><sub>0</sub>, <var>c</var><sub>+</sub> at
+<var>d</var> − 1, <var>d</var>, <var>d</var> + 1 and take its lowest point:</p>
+
+<p class="eq"><var>d</var>* = <var>d</var> + (<var>c</var><sub>−</sub> − <var>c</var><sub>+</sub>) / (2 (<var>c</var><sub>−</sub> − 2<var>c</var><sub>0</sub> + <var>c</var><sub>+</sub>))
+<span class="label">(parabola fit)</span></p>
+
+<p>Then decide whether to trust it. Where the texture repeats (a fence, a row of windows) the cost
+curve has several valleys almost as deep, and the lowest one may be the wrong one. The
+<strong>uniqueness test</strong> accepts the match only if the best cost is clearly below every
+cost that is not its immediate neighbour: <var>c</var><sub>best</sub> &lt; 0.8 × <var>c</var><sub>second</sub>.
+Try the three textures:</p>
+
+<div class="sim" data-sim="ssd"></div>
+
+<p>Bigger windows average out noise but blur depth edges, where the window covers both a near
+and a far object. Some pixels have no match at all: <strong>occlusions</strong>, parts of the
+scene that only one camera sees, such as the side of a car.</p>
+
+<h2>What twin_vo does instead <span class="time">3 min</span></h2>
+
+<p>twin_vo only needs depth at its ~700 features, not at every pixel, and it already has a
+sub-pixel tracker. So
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L30-L47"><code>StereoMatcher::match()</code></a>
+runs KLT from the left image to the right one, starting at the same pixel, and back again,
+then applies four checks:</p>
+
+<pre><code>if (std::abs(in_right[i].y - points[i].y) &gt; kMaxRowDiff) continue;    <span class="c">// 1.5 px: rectified, so same row</span>
+if (disparity &lt; kMinDisparity || disparity &gt; kMaxDisparity) continue;  <span class="c">// 1 to 250 px</span>
+if (cv::norm(back[i] - points[i]) &gt; kMaxRoundTripError) continue;     <span class="c">// left-right consistency, 1 px</span>
+const double z = config_.fx * config_.baseline / disparity;
+if (z &gt; config_.max_depth) continue;                                  <span class="c">// 80 m</span></code></pre>
+
+<p>The round trip left → right → left is the stereo version of module 3's forward-backward
+check; for descriptor matching the same idea is called the <em>mutual consistency check</em>.
+Features that fail any test keep tracking, but have no depth in this frame.</p>
+
+<h2>Lab 4: block matching against KLT <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab04_block_matching</code></pre>
+  <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab04_block_matching/exercise.cpp"><code>course/labs/lab04_block_matching/exercise.cpp</code></a>
+  and write the three functions: <code>rowCosts()</code> (SSD for each disparity, infinity when
+  the window leaves the right image), <code>subpixelMinimum()</code> (the parabola above) and
+  <code>isUnique()</code> (ignore the best cost's two neighbours when looking for the second best).</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab04_block_matching</code></pre>
+  <p class="expected">Part 1 uses a synthetic pair shifted by 12.4 px: sub-pixel error below
+  0.15 px, and a striped pattern must be rejected as not unique. Part 2 matches twin_vo's 700
+  features of KITTI 00 frame 0 with your 11 × 11 block matcher and with twin_vo's KLT matcher.</p></li>
+
+  <li><strong>Read</strong> the part 2 line: about 423 features are matched by both, and
+  nearly 9 in 10 of those agree within 1 px. Block matching alone matches another ~118,
+  KLT alone ~72, and ~149 are refused as not unique. Which method would you trust on a
+  fence? Which one is cheaper for 700 points?</li>
+</ol>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Costs at <var>d</var> = 16, 17, 18 are 30, 10, 20. Where is the parabola's minimum?</p>
+  <div class="options">
+    <button>At 16.83 px</button>
+    <button>At 17.17 px</button>
+    <button>At 17.00 px</button>
+    <button>At 17.50 px</button>
+  </div>
+  <p class="feedback">17 + (30 − 20) / (2 (30 − 20 + 20)) = 17 + 10/60 ≈ 17.17. The minimum leans
+  towards the lower neighbour, 18.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">A feature lies on a fence of identical vertical bars. What does the uniqueness test do?</p>
+  <div class="options">
+    <button>Accepts it, since every bar matches well</button>
+    <button>Accepts it, after a sub-pixel refinement step</button>
+    <button>Rejects it, since the window is small</button>
+    <button>Rejects it, since several valleys are similar</button>
+  </div>
+  <p class="feedback">Every bar gives a valley of almost the same depth, so the best cost is not
+  clearly below the second best: the match could be one bar off, which is a large depth error.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Why does twin_vo match with KLT rather than computing a full disparity map?</p>
+  <div class="options">
+    <button>It needs depth only at its features</button>
+    <button>KLT works without rectified images at all</button>
+    <button>Disparity maps cannot give any sub-pixel values</button>
+    <button>Block matching cannot handle the KITTI baseline</button>
+  </div>
+  <p class="feedback">VO needs depth at a few hundred tracked points, and the KLT machinery is
+  already there and sub-pixel. A dense map would compute 450 000 depths to use 700.</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">A left feature's KLT match in the right image is 3 px lower. What does twin_vo do?</p>
+  <div class="options">
+    <button>Keeps it and averages the two rows</button>
+    <button>Keeps it, as the disparity is fine</button>
+    <button>Drops it, as rectified rows must agree</button>
+    <button>Drops it, as the depth is large</button>
+  </div>
+  <p class="feedback">In a rectified pair a true match is on the same row; anything beyond
+  1.5 px is a wrong match, whatever its disparity.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Fraundorfer &amp; Scaramuzza, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_II_Scaramuzza.pdf"><em>Visual
+  Odometry, Part II: Matching, Robustness, Optimization, and Applications</em></a>, IEEE RAM 2012.
+  Read the sections "Feature Matching" and "Feature Tracking", about 10 minutes: similarity
+  measures, the mutual consistency check, and epipolar matching on rectified images.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "how do semi-global matching
+  and learned stereo networks improve on block matching?", "why does SSD fail when one camera is
+  brighter, and what does NCC change?", "what is the Census transform?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/front-end.html">front-end cheat sheet</a> ·
+<a href="../reference/stereo-geometry.html">stereo geometry</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0004-optical-flow.html">← Module 3: Optical flow (KLT)</a>
+  <a href="0006-pnp-ransac.html">Module 5: PnP + RANSAC →</a>
+</nav>
+
+</main>
+</body>
+</html>

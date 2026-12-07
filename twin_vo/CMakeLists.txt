@@ -49,6 +49,12 @@ target_link_libraries(kitti_reader ${OpenCV_LIBS})
 ament_target_dependencies(kitti_reader rclcpp sensor_msgs geometry_msgs cv_bridge)
 
 install(TARGETS kitti_runner stereo_vo_node kitti_reader DESTINATION lib/${PROJECT_NAME})
+
+# ---- Export the core for other packages (course/labs)
+install(TARGETS twin_vo_core EXPORT twin_voTargets ARCHIVE DESTINATION lib)
+install(DIRECTORY include/ DESTINATION include)
+ament_export_targets(twin_voTargets HAS_LIBRARY_TARGET)
+ament_export_dependencies(OpenCV GTSAM)
 install(DIRECTORY launch config python DESTINATION share/${PROJECT_NAME})
 
 ament_package()

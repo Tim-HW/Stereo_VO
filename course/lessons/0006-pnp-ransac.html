@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 5 · PnP + RANSAC · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/ransac-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 5 of 9</nav>
+
+<p class="kicker">Module 5 · 30 minutes</p>
+<h1>PnP + RANSAC</h1>
+<p class="subtitle">From 3D points and the pixels where they reappear to the camera's motion in
+metres, despite a third of the matches being wrong. At the end of this module you run a
+complete VO.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 5</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  State the PnP problem, compute how many RANSAC samples a given outlier rate needs, write
+  RANSAC around OpenCV's minimal solver, and turn PnP's answer into the camera's motion.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="3">
+  <p class="q">Which check rejects a stereo match whose right-image point is 3 px lower than the left one?</p>
+  <div class="options">
+    <button>The disparity range check</button>
+    <button>The maximum depth check</button>
+    <button>The left-right consistency check</button>
+    <button>The rectified row check</button>
+  </div>
+  <p class="feedback">Rectified images put a point on the same row; twin_vo allows 1.5 px
+  (<a href="0005-stereo-matching.html">module 4</a>).</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Back-projecting the left pixel (<var>u</var>, <var>v</var>) at depth <var>Z</var> gives <var>X</var> =</p>
+  <div class="options">
+    <button>(<var>u</var> − <var>c<sub>x</sub></var>) <var>f<sub>x</sub></var> / <var>Z</var></button>
+    <button>(<var>u</var> − <var>c<sub>x</sub></var>) <var>Z</var> / <var>f<sub>x</sub></var></button>
+    <button>(<var>u</var> + <var>c<sub>x</sub></var>) <var>Z</var> / <var>f<sub>x</sub></var></button>
+    <button><var>f<sub>x</sub></var> <var>Z</var> / (<var>u</var> − <var>c<sub>x</sub></var>)</button>
+  </div>
+  <p class="feedback">Invert <var>u</var> = <var>f<sub>x</sub></var><var>X</var>/<var>Z</var> + <var>c<sub>x</sub></var>
+  (<a href="0002-stereo-geometry.html">module 1</a>).</p>
+</div>
+</div>
+
+<h2>Perspective-n-Point <span class="time">3 min</span></h2>
+
+<p>After modules 2–4, every tracked feature that had a stereo match in the previous frame gives us
+two things: its 3D position <var>P</var><sub><var>i</var></sub> in the <em>previous</em> camera frame
+(module 1), and the pixel <var>u</var><sub><var>i</var></sub> where it appears in the <em>current</em>
+left image (module 3). The camera moved; find the rotation <var>R</var> and translation
+<var>t</var> that project the old points onto the new pixels:</p>
+
+<p class="eq"><var>u</var><sub><var>i</var></sub> ≈ π( <var>K</var> (<var>R</var> <var>P</var><sub><var>i</var></sub> + <var>t</var>) )
+<span class="label">(PnP)</span></p>
+
+<p>where π divides by depth. This is the <strong>Perspective-n-Point</strong> problem. Because
+the points are in metres, so is <var>t</var>: this is where stereo's metric scale enters the
+motion.</p>
+
+<ul>
+  <li><strong>Three points</strong> are the minimum (P3P). They allow at most four solutions, so a
+  fourth point picks the right one.<span class="sidenote-number"></span><span class="sidenote">Fischler
+  &amp; Bolles, <a href="https://www.sri.com/wp-content/uploads/2021/12/ransac-publication.pdf"><em>Random
+  Sample Consensus</em></a>, CACM 1981, section III: "there are at most four positive solutions"
+  to P3P. OpenCV's <code>SOLVEPNP_AP3P</code> takes 4 points for this reason.</span></li>
+  <li><strong>Many points</strong> are solved directly by EPnP, in time linear in their number.<span class="sidenote-number"></span><span class="sidenote">Lepetit,
+  Moreno-Noguer &amp; Fua, <a href="https://www.epfl.ch/labs/cvlab/software/multi-view-stereo/epnp/">EPnP</a>
+  (EPFL page, with paper and code).</span></li>
+  <li>Either answer is then <strong>refined</strong> by minimising the reprojection error,
+  ‖<var>u</var><sub><var>i</var></sub> − π(…)‖, over all good points with Levenberg-Marquardt.</li>
+</ul>
+
+<p>Mind the direction: (<var>R</var>, <var>t</var>) maps previous-camera points into the
+current camera, so it is <var>T</var><sub>curr_prev</sub>. The camera's motion, the one module 0
+chains, is its inverse, <var>T</var><sub>prev_curr</sub>.</p>
+
+<h2>RANSAC: fitting despite gross errors <span class="time">4 min</span></h2>
+
+<p>Some correspondences are simply wrong: a track that jumped, a point on a moving car. Least
+squares lets each of them pull the answer away. Fischler and Bolles's RANSAC turns the problem
+around: fit a model to a random <em>minimal</em> sample, count how many points agree with it
+(its <strong>inliers</strong>, within a threshold), repeat, keep the model with most support,
+then refit on its inliers.</p>
+
+<p>How many samples? If a fraction <var>w</var> of the data are inliers and a sample has
+<var>n</var> points, a sample is all-inlier with probability <var>w</var><sup><var>n</var></sup>.
+To get at least one clean sample with probability <var>z</var>:</p>
+
+<p class="eq"><var>k</var> = log(1 − <var>z</var>) / log(1 − <var>w</var><sup><var>n</var></sup>)
+<span class="label">(RANSAC iterations)</span></p>
+
+<p>Fischler and Bolles's own example: <var>w</var> = 0.5, <var>n</var> = 4, <var>z</var> = 0.9 gives
+<var>k</var> = log(0.1)/log(15/16) = 35.7. The exponent is why minimal solvers matter: with half
+the matches wrong and <var>z</var> = 99 %, a 4-point solver needs about 71 samples, a 5-point one
+145, an 8-point one 1 177.<span class="sidenote-number"></span><span class="sidenote">Fraundorfer
+&amp; Scaramuzza, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_II_Scaramuzza.pdf"><em>Visual
+Odometry, Part II</em></a>, Table 1.</span> Lower the inlier ratio below and watch:</p>
+
+<div class="sim" data-sim="ransac"></div>
+
+<h2>twin_vo's motion step <span class="time">3 min</span></h2>
+
+<p><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/motion/pnp_motion.cpp#L22-L47"><code>PnpMotion::estimate()</code></a>
+does exactly this with OpenCV, then inverts the result:</p>
+
+<pre><code>cv::solvePnPRansac(prev_points_cam, curr_pixels, camera_matrix_, cv::noArray(), rvec, tvec, false,
+                   kRansacIterations, kReprojectionError, kConfidence, result.inliers, ...);  <span class="c">// 100, 2 px, 0.999</span>
+cv::solvePnPRefineLM(obj, img, camera_matrix_, cv::noArray(), rvec, tvec);                <span class="c">// on the inliers</span>
+...
+result.T_prev_curr = T_curr_prev.inverse();</code></pre>
+
+<p>Then <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L36-L72"><code>StereoOdometry::process()</code></a>
+puts the front-end together: track (module 3), PnP on the tracks that had depth, drop the PnP
+outliers so they are not tracked further, top up with new corners (module 2), and match the new
+frame in stereo (module 4) for the next step. If PnP fails (fewer than 30 inliers) it keeps the
+previous motion: a <em>constant-velocity</em> guess.</p>
+
+<h2>Lab 5: your own RANSAC, your first VO <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab05_pnp_ransac</code></pre>
+  <p class="expected">Expected: three <code>[FAIL]</code> lines, and part 2 is skipped.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab05_pnp_ransac/exercise.cpp"><code>course/labs/lab05_pnp_ransac/exercise.cpp</code></a>.
+  Start with <code>ransacIterations()</code> and <code>findInliers()</code>, which are short. Then
+  <code>ransacPnP()</code>: sample 4 distinct indices, call <code>cv::solvePnP(…, SOLVEPNP_AP3P)</code>,
+  count inliers, keep the best, shrink the iteration count with the formula as the best inlier
+  ratio grows, and finally refine on the inliers. Last, <code>cameraMotion()</code>: mind the
+  inverse.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab05_pnp_ransac</code></pre>
+  <p class="expected">Part 1 checks the paper's example (36 samples), then finds a known motion
+  among 35 % outliers to under a millimetre. Part 2 runs <em>your</em> RANSAC inside twin_vo's
+  front-end over KITTI 00 frames 0–499: about 7 m end-point error after 359 m, 2.1 %.</p></li>
+
+  <li><strong>Think</strong>: that is a complete stereo VO, with no bundle adjustment. Where does
+  the remaining 2 % come from? Module 6 measures it properly; module 8 halves it.</li>
+</ol>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">With 70 % inliers, 4-point samples and 99 % confidence, roughly how many RANSAC samples are needed?</p>
+  <div class="options">
+    <button>About 3</button>
+    <button>About 8</button>
+    <button>About 17</button>
+    <button>About 70</button>
+  </div>
+  <p class="feedback"><var>w</var><sup>4</sup> = 0.24, and log(0.01)/log(0.76) ≈ 16.8. At 50 %
+  inliers it would be about 71.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">OpenCV's PnP returns (<var>R</var>, <var>t</var>) mapping previous-camera points into the current camera. The camera's motion is</p>
+  <div class="options">
+    <button>its inverse, namely <var>T</var><sub>prev_curr</sub></button>
+    <button>the same, namely <var>T</var><sub>curr_prev</sub></button>
+    <button>its rotation transpose, <var>R</var><sup>T</sup></button>
+    <button>its translation part, <var>t</var></button>
+  </div>
+  <p class="feedback">(<var>R</var>, <var>t</var>) is <var>T</var><sub>curr_prev</sub>. Chaining
+  needs <var>T</var><sub>prev_curr</sub> = <var>T</var><sub>curr_prev</sub><sup>−1</sup>.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">Why is the motion PnP returns in metres, when a single camera's is not?</p>
+  <div class="options">
+    <button>The pixels are measured in metres</button>
+    <button>RANSAC rescales it using the inliers</button>
+    <button>The camera matrix holds the scale</button>
+    <button>The 3D points come from stereo</button>
+  </div>
+  <p class="feedback">The points <var>P</var><sub><var>i</var></sub> were triangulated with the
+  known baseline, so they are in metres, and so is the <var>t</var> that fits them.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Why sample 4 points per RANSAC iteration rather than, say, 20?</p>
+  <div class="options">
+    <button>Twenty points give a less accurate pose</button>
+    <button>Small samples are clean far more often</button>
+    <button>OpenCV cannot solve PnP with more points</button>
+    <button>With four points, no threshold is needed</button>
+  </div>
+  <p class="feedback">A sample is clean with probability <var>w</var><sup><var>n</var></sup>: at
+  <var>w</var> = 0.7 that is 0.24 for 4 points but 0.0008 for 20. Accuracy comes later, from the
+  refit on all inliers.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Fischler &amp; Bolles, <a href="https://www.sri.com/wp-content/uploads/2021/12/ransac-publication.pdf"><em>Random
+  Sample Consensus: A Paradigm for Model Fitting with Applications to Image Analysis and Automated
+  Cartography</em></a>, CACM 1981. Read section II (RANSAC and the number of trials), about 10
+  minutes; section III is the P3P problem itself. Then the "RANSAC" section of
+  <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_II_Scaramuzza.pdf"><em>VO Part II</em></a> for how it
+  is used in VO.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "how is P3P actually solved?",
+  "what do PROSAC and preemptive RANSAC change?", "why is 2 px a sensible inlier threshold here?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/motion.html">motion and metrics cheat sheet</a> ·
+<a href="../reference/notation.html">notation</a> · <a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0005-stereo-matching.html">← Module 4: Stereo matching</a>
+  <a href="0007-measuring-vo.html">Module 6: Measuring a VO →</a>
+</nav>
+
+</main>
+</body>
+</html>

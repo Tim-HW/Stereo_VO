@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stereo VO with twin_vo · a course</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">A course in ten modules of 30 minutes</p>
+<h1>Stereo visual odometry, built with twin_vo</h1>
+<p class="subtitle">For robotics students: from a pinhole camera to a stereo VO with bundle
+adjustment, running on real KITTI data.</p>
+
+<figure>
+  <img src="assets/img/twin_vo.gif" alt="twin_vo on KITTI sequence 00: tracked stereo features and the estimated trajectory over ground truth on a street map">
+  <figcaption><a href="https://github.com/Tim-HW/twin_VO">twin_vo</a> on KITTI sequence 00:
+  1.20 % drift with no GPS, IMU or ground truth.</figcaption>
+</figure>
+
+<p>Each module takes about 30 minutes: a short recall quiz on earlier modules, ten minutes of
+concepts with an interactive simulator, a fifteen-minute C++ lab on the real twin_vo code with
+automatic checks, and an exit quiz. Every lab ends with something you can see or measure.</p>
+
+<h2>Modules</h2>
+
+<table class="wide">
+  <tr><th>#</th><th>Module</th><th>You will</th><th>Lab</th></tr>
+  <tr><td>0</td><td><a href="lessons/0001-big-picture.html"><strong>The big picture</strong></a></td><td>Chain poses, and see why every VO drifts</td><td>Rebuild KITTI's route from its motions</td></tr>
+  <tr><td>1</td><td><a href="lessons/0002-stereo-geometry.html"><strong>Stereo geometry</strong></a></td><td>Turn disparity into depth and pixels into 3D points</td><td>Depth on a real KITTI image</td></tr>
+  <tr><td>2</td><td><a href="lessons/0003-fast-corners.html"><strong>Corner features (FAST)</strong></a></td><td>Detect corners that can be tracked, spread over the image</td><td>Your FAST-9, pixel-identical to OpenCV's</td></tr>
+  <tr><td>3</td><td><a href="lessons/0004-optical-flow.html"><strong>Optical flow (KLT)</strong></a></td><td>Follow corners between frames and reject bad tracks</td><td>The Lucas-Kanade step inside a pyramidal tracker</td></tr>
+  <tr><td>4</td><td><a href="lessons/0005-stereo-matching.html"><strong>Stereo matching</strong></a></td><td>Find each feature in the right image and check the match</td><td>Block matching against twin_vo's KLT matcher</td></tr>
+  <tr><td>5</td><td><a href="lessons/0006-pnp-ransac.html"><strong>PnP + RANSAC</strong></a></td><td>Get the camera motion in metres; run a first full VO</td><td>Your RANSAC drives 359 m of KITTI</td></tr>
+  <tr><td>6</td><td><a href="lessons/0007-measuring-vo.html"><strong>Measuring a VO</strong></a></td><td>Read ATE, RPE and KITTI drift, and what each hides</td><td>Score twin_vo with and without bundle adjustment</td></tr>
+  <tr><td>7</td><td><a href="lessons/0008-factor-graphs.html"><strong>Factor graphs &amp; GTSAM</strong></a></td><td>Build and solve a small graph by hand, then with GTSAM</td><td>Loop closures, an outlier and a Huber kernel</td></tr>
+  <tr><td>8</td><td><a href="lessons/0009-bundle-adjustment.html"><strong>Sliding-window bundle adjustment</strong></a></td><td>Halve the drift, and explain why</td><td>Stereo bundle adjustment on KITTI windows</td></tr>
+  <tr><td>9</td><td><a href="lessons/0010-ros2-own-camera.html"><strong>ROS 2 and your own camera</strong></a></td><td>Run the live node and plan a real stereo rig</td><td>Calibration files and REP 103 frames</td></tr>
+</table>
+
+<h2>Before you start</h2>
+<ul>
+  <li><strong>Background:</strong> basic linear algebra (matrices, rotations) and C++. No computer vision needed.</li>
+  <li><strong>Setup:</strong> clone <a href="https://github.com/Tim-HW/twin_VO">the repository</a>, open it in
+  its dev container, and download KITTI as the <a href="https://github.com/Tim-HW/twin_VO#data">README</a> explains
+  (or run <code>./run.sh</code>, which offers to download it).</li>
+  <li><strong>Labs</strong> live in <code>course/labs/</code>. You only ever edit <code>exercise.cpp</code>; the rest checks your work.</li>
+</ul>
+
+<h2>Reference sheets</h2>
+<ul>
+  <li><a href="reference/notation.html">Notation</a>: frames, poses, symbols, and their GTSAM equivalents</li>
+  <li><a href="reference/glossary.html">Glossary</a>: every term, with the module that introduces it</li>
+  <li><a href="reference/stereo-geometry.html">Stereo geometry</a>: the equations and KITTI's numbers</li>
+  <li><a href="reference/front-end.html">Front-end</a>: FAST, KLT and stereo matching, with twin_vo's settings</li>
+  <li><a href="reference/motion.html">Motion and metrics</a>: PnP, RANSAC, ATE, RPE and KITTI drift</li>
+  <li><a href="reference/factor-graphs.html">Factor graphs and GTSAM</a>: the ideas and every GTSAM call used</li>
+</ul>
+
+<h2>Going further</h2>
+<p>Questions on ROS and robotics software: <a href="https://discourse.ros.org/">ROS Discourse</a>.
+Questions on VO and estimation: <a href="https://robotics.stackexchange.com/">Robotics Stack Exchange</a>.</p>
+
+<p class="expected">Course material: MIT licence, like twin_vo. KITTI data: non-commercial use, see
+<a href="https://www.cvlibs.net/datasets/kitti/eval_odometry.php">its website</a>. Map data © OpenStreetMap contributors.</p>
+
+</main>
+</body>
+</html>

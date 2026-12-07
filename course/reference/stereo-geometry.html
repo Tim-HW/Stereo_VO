@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stereo geometry · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Reference · <a href="../lessons/0002-stereo-geometry.html">Module 1</a></nav>
+
+<p class="kicker">Reference sheet</p>
+<h1>Stereo geometry</h1>
+<p class="subtitle">Rectified pinhole stereo: the five equations, and what they mean on KITTI.</p>
+
+<h2>Equations</h2>
+<table>
+  <tr><th>Name</th><th>Equation</th></tr>
+  <tr><td>Projection, left</td><td><var>u</var> = <var>f<sub>x</sub></var> <var>X</var>/<var>Z</var> + <var>c<sub>x</sub></var>, &ensp; <var>v</var> = <var>f<sub>y</sub></var> <var>Y</var>/<var>Z</var> + <var>c<sub>y</sub></var></td></tr>
+  <tr><td>Projection, right</td><td><var>u</var><sub>R</sub> = <var>f<sub>x</sub></var> (<var>X</var> − <var>b</var>)/<var>Z</var> + <var>c<sub>x</sub></var>, &ensp; same <var>v</var></td></tr>
+  <tr><td>Disparity → depth</td><td><var>d</var> = <var>u</var><sub>L</sub> − <var>u</var><sub>R</sub> = <var>f<sub>x</sub></var><var>b</var>/<var>Z</var> &ensp;⟺&ensp; <var>Z</var> = <var>f<sub>x</sub></var><var>b</var>/<var>d</var></td></tr>
+  <tr><td>Back-projection</td><td><var>X</var> = (<var>u</var> − <var>c<sub>x</sub></var>)<var>Z</var>/<var>f<sub>x</sub></var>, &ensp; <var>Y</var> = (<var>v</var> − <var>c<sub>y</sub></var>)<var>Z</var>/<var>f<sub>y</sub></var></td></tr>
+  <tr><td>Depth error</td><td>|δ<var>Z</var>| ≈ <var>Z</var><sup>2</sup>/(<var>f<sub>x</sub></var><var>b</var>) · |δ<var>d</var>|</td></tr>
+</table>
+
+<h2>KITTI numbers</h2>
+<p><var>f<sub>x</sub></var> = 718.856 px, <var>b</var> = 0.537 m (= −<var>P</var><sub>1</sub>[0,3]/<var>f<sub>x</sub></var> from <code>calib.txt</code>), <var>f<sub>x</sub></var><var>b</var> = 386.1 px·m.</p>
+<table>
+  <tr><th class="num">Depth</th><th class="num">Disparity</th><th class="num">Depth error at ±0.5 px</th></tr>
+  <tr><td class="num">5 m</td><td class="num">77.2 px</td><td class="num">0.03 m</td></tr>
+  <tr><td class="num">10 m</td><td class="num">38.6 px</td><td class="num">0.13 m</td></tr>
+  <tr><td class="num">20 m</td><td class="num">19.3 px</td><td class="num">0.52 m</td></tr>
+  <tr><td class="num">40 m</td><td class="num">9.7 px</td><td class="num">2.07 m</td></tr>
+  <tr><td class="num">80 m</td><td class="num">4.8 px</td><td class="num">8.29 m</td></tr>
+</table>
+
+<h2>Rules of thumb</h2>
+<ul>
+  <li>Rectified: a match is on the <strong>same row</strong>. Search in one dimension only.</li>
+  <li>Depth error grows with <strong><var>Z</var><sup>2</sup></strong>, shrinks with the baseline and the focal length.</li>
+  <li>Far compared with the baseline, stereo behaves like one camera. twin_vo drops points beyond <code>stereo_max_depth</code> (80 m).</li>
+  <li>Projection loses depth; back-projection needs it.</li>
+</ul>
+
+<h2>In twin_vo</h2>
+<ul>
+  <li><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp"><code>frontend/stereo_matcher.cpp</code></a>: depth and back-projection per feature</li>
+  <li><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/config/kitti.yaml"><code>config/kitti.yaml</code></a>: intrinsics, baseline, maximum depth</li>
+</ul>
+
+<p class="expected">Sources: Geiger et al., <a href="https://www.cvlibs.net/publications/Geiger2013IJRR.pdf"><em>Vision meets Robotics: The KITTI Dataset</em></a>, IJRR 2013, eq. (3)–(4);
+Scaramuzza &amp; Fraundorfer, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_I_Scaramuzza.pdf"><em>Visual Odometry, Part I</em></a>, 2011.</p>
+
+</div>
+</body>
+</html>

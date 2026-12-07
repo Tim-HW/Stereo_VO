@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 3 · Optical flow (KLT) · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/lk-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 3 of 9</nav>
+
+<p class="kicker">Module 3 · 30 minutes</p>
+<h1>Optical flow (KLT)</h1>
+<p class="subtitle">Following each corner into the next image to a tenth of a pixel, knowing when
+a point cannot be followed, and catching the tracks that went wrong.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 3</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Derive one Lucas-Kanade step from brightness constancy, explain the aperture problem with the
+  eigenvalues of a 2 × 2 matrix, and write the solver at the heart of twin_vo's tracker.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="1">
+  <p class="q">The FAST segment test with <var>n</var> = 9 looks at how many pixels around the candidate?</p>
+  <div class="options">
+    <button>8 pixels on a square</button>
+    <button>16 pixels on a circle</button>
+    <button>9 pixels in a block</button>
+    <button>12 pixels on a cross</button>
+  </div>
+  <p class="feedback">16 pixels on a circle of radius 3; 9 of them must be contiguous and all
+  brighter or all darker (<a href="0003-fast-corners.html">module 2</a>).</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">Two absolute poses are chained as <var>T</var><sub>w_curr</sub> = <var>T</var><sub>w_prev</sub> · <var>X</var>.
+  What is <var>X</var>?</p>
+  <div class="options">
+    <button><var>T</var><sub>curr_prev</sub>, the inverse motion</button>
+    <button><var>T</var><sub>w_curr</sub>, the current pose</button>
+    <button><var>T</var><sub>w_prev</sub>, the previous pose</button>
+    <button><var>T</var><sub>prev_curr</sub>, the camera's motion</button>
+  </div>
+  <p class="feedback">The inner subscripts must cancel: w_<u>prev</u> · <u>prev</u>_curr = w_curr
+  (<a href="0001-big-picture.html">module 0</a>).</p>
+</div>
+</div>
+
+<h2>One equation, two unknowns <span class="time">3 min</span></h2>
+
+<p>Between two frames a corner moves by a small vector <var>d</var> = (<var>d<sub>x</sub></var>, <var>d<sub>y</sub></var>):
+its <strong>optical flow</strong>. Assume its patch keeps the same brightness, so the previous
+image <var>I</var> and the current image <var>J</var> agree after the shift:</p>
+
+<p class="eq"><var>I</var>(<var>x</var>) = <var>J</var>(<var>x</var> + <var>d</var>)
+<span class="label">(brightness constancy)</span></p>
+
+<p>For a small update δ around the current guess, a first-order Taylor expansion of <var>J</var> gives
+one linear equation per pixel, with the image gradients <var>I<sub>x</sub></var>,
+<var>I<sub>y</sub></var> and the remaining difference <var>I<sub>t</sub></var> = <var>J</var>(<var>x</var> + <var>d</var>) − <var>I</var>(<var>x</var>):</p>
+
+<p class="eq"><var>I<sub>x</sub></var> δ<sub>x</sub> + <var>I<sub>y</sub></var> δ<sub>y</sub> = −<var>I<sub>t</sub></var></p>
+
+<p>One equation, two unknowns: a single pixel only tells you the motion <em>along its
+gradient</em>. This is the <strong>aperture problem</strong>. Through a small hole, a moving edge
+seems to move straight across itself, whatever its true direction.</p>
+
+<h2>A window of pixels, a 2 × 2 system <span class="time">4 min</span></h2>
+
+<p>Lucas and Kanade's idea: assume every pixel of a small window around the feature moves the
+same way, and solve all their equations together by least squares.<span class="sidenote-number"></span><span class="sidenote">Lucas
+&amp; Kanade, <a href="https://www.ri.cmu.edu/pub_files/pub3/lucas_bruce_d_1981_1/lucas_bruce_d_1981_1.pdf"><em>An
+Iterative Image Registration Technique with an Application to Stereo Vision</em></a>, IJCAI 1981.
+Baker &amp; Matthews revisit 20 years of variants in
+<a href="https://www.ri.cmu.edu/pub_files/pub3/baker_simon_2004_1/baker_simon_2004_1.pdf"><em>Lucas-Kanade
+20 Years On</em></a>.</span> Summing over the window gives the 2 × 2 normal equations:</p>
+
+<p class="eq"><var>G</var> δ = −<var>b</var>, &emsp;
+<var>G</var> = Σ [<var>I<sub>x</sub></var><sup>2</sup> &nbsp; <var>I<sub>x</sub>I<sub>y</sub></var> ; &nbsp;<var>I<sub>x</sub>I<sub>y</sub></var> &nbsp; <var>I<sub>y</sub></var><sup>2</sup>],
+&emsp; <var>b</var> = Σ [<var>I<sub>x</sub>I<sub>t</sub></var> ; <var>I<sub>y</sub>I<sub>t</sub></var>]
+<span class="label">(one LK step)</span></p>
+
+<p><var>G</var> is the <strong>structure tensor</strong> of the window, and its two eigenvalues
+λ<sub>1</sub> ≥ λ<sub>2</sub> say whether the system can be solved:</p>
+
+<ul>
+  <li>flat patch: both small, nothing to measure;</li>
+  <li>edge: λ<sub>1</sub> large, λ<sub>2</sub> ≈ 0: <var>G</var> is singular, the aperture problem again;</li>
+  <li>corner or texture: both large, a unique, well-conditioned solution.</li>
+</ul>
+
+<p>Shi and Tomasi made this the definition of a good feature: accept a window when
+min(λ<sub>1</sub>, λ<sub>2</sub>) &gt; λ, a threshold.<span class="sidenote-number"></span><span class="sidenote">Shi
+&amp; Tomasi, <a href="https://users.cs.duke.edu/~tomasi/papers/shi/TR_93-1399_Cornell.pdf"><em>Good
+Features to Track</em></a>, Cornell TR 93-1399, 1993, equation (4.1).</span> The tracker uses the
+same test to <em>refuse</em> a point it cannot follow. Because <var>J</var> was linearised, one
+step is not exact: the solver moves <var>d</var> by δ, recomputes <var>I<sub>t</sub></var>, and
+repeats until δ is tiny.</p>
+
+<div class="sim" data-sim="lk"></div>
+
+<p>Push the shift past the window's half-size and the iterations go wrong: linearisation only
+holds for small motions. The fix is an <strong>image pyramid</strong>: track first on a copy
+shrunk 2<sup><var>L</var></sup> times, where the motion is small, and refine level by level.
+With <var>L<sub>m</sub></var> = 3 levels above the full image, the largest motion that can be
+handled grows 2<sup><var>L<sub>m</sub></var>+1</sup> − 1 = 15 times.<span class="sidenote-number"></span><span class="sidenote">Bouguet,
+<a href="https://web.stanford.edu/class/cs231m/references/pyr-lucas-kanade-feature-tracker-bouget.pdf"><em>Pyramidal
+Implementation of the Lucas Kanade Feature Tracker</em></a>, Intel, section 2.2, equation (10)
+and the paragraph after it. This is the algorithm behind OpenCV's
+<code>calcOpticalFlowPyrLK</code>.</span></p>
+
+<h2>Trust, but check <span class="time">3 min</span></h2>
+
+<p>Some tracks still go wrong: a point slides along a branch, or jumps to a similar patch. twin_vo
+catches them with a <strong>forward-backward check</strong>: track every point from the previous
+image into the new one, then back again, and drop it if it does not land within 1 px of where it
+started. From
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L44-L51"><code>FeatureTracker::track()</code></a>:</p>
+
+<pre><code>cv::calcOpticalFlowPyrLK(prev_image, image, previous.points, forward, ...);  <span class="c">// 21 × 21 window, 3 levels</span>
+cv::calcOpticalFlowPyrLK(image, prev_image, forward, back, ...);
+...
+if (cv::norm(back[i] - previous.points[i]) &gt; kMaxRoundTripError) continue;  <span class="c">// 1 px</span></code></pre>
+
+<p>Tracking, rather than detecting corners again in every frame, has two more benefits: it is
+sub-pixel accurate, and each feature keeps its <strong>id</strong> from frame to frame. That
+long-lived identity is what lets bundle adjustment tie many frames to the same 3D point in
+<a href="0009-bundle-adjustment.html">module 8</a>.</p>
+
+<h2>Lab 3: the Lucas-Kanade step <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab03_klt</code></pre>
+  <p class="expected">Expected: two <code>[FAIL]</code>s. The two "refuses" checks pass already,
+  since an empty solver refuses everything.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab03_klt/exercise.cpp"><code>course/labs/lab03_klt/exercise.cpp</code></a>
+  and write <code>solveFlow()</code>: build <var>G</var> and <var>b</var> from the window, compute
+  the smaller eigenvalue of <var>G</var> / (number of pixels) in closed form, refuse below the
+  threshold, else solve the 2 × 2 system. The harness provides everything else: gradients,
+  iterations and the pyramid.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab03_klt</code></pre>
+  <p class="expected">Part 1 shifts a synthetic texture by a known amount (once by 13.7 px, which
+  needs the pyramid) and expects errors under 0.1 px. It must also refuse a straight edge and a
+  flat patch. Part 2 tracks 300 KITTI corners from frame 0 to 1 and compares with OpenCV: a
+  median difference around 0.01 px.</p></li>
+
+  <li><strong>Look</strong> at <code>lab03_flow.png</code> and the part 3 count: about 11 of
+  300 tracks fail the forward-backward check. Where are they?</li>
+</ol>
+
+<figure>
+  <img src="../assets/img/lab03-flow.jpg" alt="KITTI frame 0 with green flow vectors pointing outwards from the image centre, longer near the edges and on the nearby car; a few red vectors in the trees at the top left.">
+  <figcaption>What your <code>lab03_flow.png</code> should look like. The car drives forward, so
+  the flow points away from the centre and is longest on near objects. The red tracks failed the
+  round trip, mostly in the leaves.</figcaption>
+</figure>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">A window's structure tensor has λ<sub>1</sub> = 0.004 and λ<sub>2</sub> = 0.000001. What is under the window?</p>
+  <div class="options">
+    <button>A flat patch with no texture</button>
+    <button>A corner with very strong contrast</button>
+    <button>A straight edge in one direction</button>
+    <button>A random texture such as leaves</button>
+  </div>
+  <p class="feedback">One large and one near-zero eigenvalue: the intensity changes in one
+  direction only. Motion along the edge cannot be measured, so the tracker refuses the point.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Why does twin_vo's tracker use an image pyramid?</p>
+  <div class="options">
+    <button>To handle motions larger than the window</button>
+    <button>To detect more corners in each frame</button>
+    <button>To reduce the noise of each pixel</button>
+    <button>To match features between the two cameras</button>
+  </div>
+  <p class="feedback">Linearisation only holds for small shifts. On a level shrunk 8 times, a 40 px
+  motion becomes 5 px; each finer level then refines it.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">What does the forward-backward check catch?</p>
+  <div class="options">
+    <button>Features that are too close to the border</button>
+    <button>Features with no depth in the right image</button>
+    <button>Features that were detected twice in one place</button>
+    <button>Tracks that do not return to their start</button>
+  </div>
+  <p class="feedback">A correct track tracked back lands where it started. A track that slid along
+  an edge or jumped to a lookalike usually does not, and is dropped at more than 1 px.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">A single pixel's brightness-constancy equation can only measure</p>
+  <div class="options">
+    <button>the motion perpendicular to the gradient</button>
+    <button>the motion along the image gradient</button>
+    <button>the full motion, in both directions</button>
+    <button>the depth of the scene point</button>
+  </div>
+  <p class="feedback"><var>I<sub>x</sub></var>δ<sub>x</sub> + <var>I<sub>y</sub></var>δ<sub>y</sub> = −<var>I<sub>t</sub></var>
+  fixes only the component of δ along (<var>I<sub>x</sub></var>, <var>I<sub>y</sub></var>): the aperture problem.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Bouguet, <a href="https://web.stanford.edu/class/cs231m/references/pyr-lucas-kanade-feature-tracker-bouget.pdf"><em>Pyramidal
+  Implementation of the Lucas Kanade Feature Tracker</em></a>. Read sections 2.2 and 2.3 (the
+  pyramid and the iterative step), about 10 minutes: they describe exactly what OpenCV, and so
+  twin_vo, runs. For the theory, Shi &amp; Tomasi,
+  <a href="https://users.cs.duke.edu/~tomasi/papers/shi/TR_93-1399_Cornell.pdf"><em>Good Features
+  to Track</em></a>, section 4.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "what breaks brightness
+  constancy outdoors?", "how is the smaller eigenvalue of a 2 × 2 symmetric matrix computed?",
+  "when would descriptor matching (ORB) beat KLT?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/front-end.html">front-end cheat sheet</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0003-fast-corners.html">← Module 2: Corner features (FAST)</a>
+  <a href="0005-stereo-matching.html">Module 4: Stereo matching →</a>
+</nav>
+
+</main>
+</body>
+</html>

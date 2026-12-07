@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 1 · Stereo geometry · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/stereo-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 1 of 9</nav>
+
+<p class="kicker">Module 1 · 30 minutes</p>
+<h1>Stereo geometry</h1>
+<p class="subtitle">How a pixel becomes a ray, how two cameras turn rays into depth, and why
+depth gets unreliable far away.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 1</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Compute a point's depth from its disparity, turn a pixel and a depth into a 3D point, and
+  predict how large the depth error is at a given distance.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<p>From memory, before scrolling: these come from <a href="0001-big-picture.html">module 0</a>.</p>
+
+<div id="recall">
+<div class="quiz" data-answer="1">
+  <p class="q">You have two absolute poses, <var>T</var><sub>w_prev</sub> and
+  <var>T</var><sub>w_curr</sub>. Which product is the motion <var>T</var><sub>prev_curr</sub>?</p>
+  <div class="options">
+    <button><var>T</var><sub>w_curr</sub> · <var>T</var><sub>w_prev</sub><sup>−1</sup></button>
+    <button><var>T</var><sub>w_prev</sub><sup>−1</sup> · <var>T</var><sub>w_curr</sub></button>
+    <button><var>T</var><sub>w_curr</sub><sup>−1</sup> · <var>T</var><sub>w_prev</sub></button>
+    <button><var>T</var><sub>w_prev</sub> · <var>T</var><sub>w_curr</sub><sup>−1</sup></button>
+  </div>
+  <p class="feedback"><var>T</var><sub>w_prev</sub><sup>−1</sup> = <var>T</var><sub>prev_w</sub>, and
+  prev_<u>w</u> · <u>w</u>_curr = prev_curr.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">Which small per-frame error ruins a VO trajectory fastest?</p>
+  <div class="options">
+    <button>A scale error on each step</button>
+    <button>A delay in each image timestamp</button>
+    <button>A noise on each pixel value</button>
+    <button>A heading error on each step</button>
+  </div>
+  <p class="feedback">A wrong heading sends every later metre in the wrong direction, so the
+  position error grows faster than the distance driven.</p>
+</div>
+</div>
+
+<h2>From pixel to ray <span class="time">3 min</span></h2>
+
+<p>A pinhole camera maps a 3D point (<var>X</var>, <var>Y</var>, <var>Z</var>), given in the
+camera frame (<var>x</var> right, <var>y</var> down, <var>z</var> forward), to the pixel
+(<var>u</var>, <var>v</var>):</p>
+
+<p class="eq"><var>u</var> = <var>f<sub>x</sub></var> <var>X</var> / <var>Z</var> + <var>c<sub>x</sub></var>
+&emsp; <var>v</var> = <var>f<sub>y</sub></var> <var>Y</var> / <var>Z</var> + <var>c<sub>y</sub></var>
+<span class="label">(projection)</span></p>
+
+<p>The <strong>intrinsics</strong> are the focal lengths <var>f<sub>x</sub></var>,
+<var>f<sub>y</sub></var> (in pixels) and the principal point (<var>c<sub>x</sub></var>,
+<var>c<sub>y</sub></var>), where the optical axis meets the image. For KITTI's grayscale cameras
+twin_vo reads them from <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/config/kitti.yaml"><code>config/kitti.yaml</code></a>:
+<var>f<sub>x</sub></var> = <var>f<sub>y</sub></var> = 718.856 px, <var>c<sub>x</sub></var> = 607.19,
+<var>c<sub>y</sub></var> = 185.22.<span class="sidenote-number"></span><span class="sidenote">They come
+from the rectified projection matrices in each sequence's <code>calib.txt</code>. The matrix's form
+is equation (4) in Geiger et al.,
+<a href="https://www.cvlibs.net/publications/Geiger2013IJRR.pdf"><em>Vision meets Robotics: The
+KITTI Dataset</em></a>, IJRR 2013.</span></p>
+
+<p>Projection divides by <var>Z</var>, so it throws depth away: every point along a ray through
+the camera centre lands on the same pixel. Running it backwards needs the depth from somewhere
+else, and that is the second camera's job:</p>
+
+<p class="eq"><var>X</var> = (<var>u</var> − <var>c<sub>x</sub></var>) <var>Z</var> / <var>f<sub>x</sub></var>
+&emsp; <var>Y</var> = (<var>v</var> − <var>c<sub>y</sub></var>) <var>Z</var> / <var>f<sub>y</sub></var>
+<span class="label">(back-projection)</span></p>
+
+<h2>Two cameras, one row <span class="time">4 min</span></h2>
+
+<p>In a <strong>rectified</strong> stereo pair the two images have been warped as if the cameras
+were identical, side by side, and perfectly parallel: the right camera is the left one moved
+<var>b</var> metres along <var>x</var>. KITTI ships its images already rectified.<span class="sidenote-number"></span><span class="sidenote">Geiger
+et al. 2013, section IV: all cameras are rectified jointly, and the rectified
+images are cropped smaller than the raw 1392 × 512 px.</span> Projecting the same point into
+the right camera only changes <var>X</var>:</p>
+
+<p class="eq"><var>u</var><sub>R</sub> = <var>f<sub>x</sub></var> (<var>X</var> − <var>b</var>) / <var>Z</var> + <var>c<sub>x</sub></var>
+&emsp; with the same <var>v</var> as the left image</p>
+
+<p>Two consequences. First, a feature's match is <em>on the same row</em> of the right image,
+so the search is one-dimensional: module 4 uses that. Second, subtract the two <var>u</var>s and
+everything cancels except depth. The <strong>disparity</strong> is</p>
+
+<p class="eq"><var>d</var> = <var>u</var><sub>L</sub> − <var>u</var><sub>R</sub> = <var>f<sub>x</sub></var> <var>b</var> / <var>Z</var>
+&emsp;⟹&emsp; <var>Z</var> = <var>f<sub>x</sub></var> <var>b</var> / <var>d</var>
+<span class="label">(depth)</span></p>
+
+<p>Near objects shift a lot between the images, far ones hardly at all. This one line is where
+stereo VO gets its metric scale, and it is in twin_vo as
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L46"><code>stereo_matcher.cpp</code></a>:</p>
+
+<pre><code>const double z = config_.fx * config_.baseline / disparity;</code></pre>
+
+<p>KITTI's baseline is <var>b</var> = 0.537 m, read from the right camera's projection matrix as
+−<var>P</var><sub>1</sub>[0,3] / <var>f<sub>x</sub></var>. So <var>f<sub>x</sub></var><var>b</var> ≈ 386 px·m:
+a point 20 m away has a disparity of about 19 px.</p>
+
+<h2>Depth gets worse with distance <span class="time">3 min</span></h2>
+
+<p>Matching is never perfect: the match lands a fraction of a pixel off. How much
+does a disparity error δ<var>d</var> move the depth? Differentiate <var>Z</var> = <var>f<sub>x</sub></var><var>b</var>/<var>d</var>:</p>
+
+<p class="eq">|δ<var>Z</var>| ≈ <var>f<sub>x</sub></var> <var>b</var> / <var>d</var><sup>2</sup> · |δ<var>d</var>|
+= <var>Z</var><sup>2</sup> / (<var>f<sub>x</sub></var> <var>b</var>) · |δ<var>d</var>|
+<span class="label">(depth error)</span></p>
+
+<p>The error grows with the <em>square</em> of the distance. Double the distance, four times the
+error. Move the point and watch the red band:</p>
+
+<div class="sim" data-sim="stereo"></div>
+
+<p>At 80 m the disparity is under 5 px and half a pixel moves the depth by about 8 m. That is why
+twin_vo ignores stereo points beyond <code>stereo_max_depth: 80</code>, and why stereo degrades
+to monocular when the scene is far compared with the baseline.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
+&amp; Fraundorfer, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_I_Scaramuzza.pdf"><em>Visual
+Odometry, Part I</em></a>, 2011, section "Stereo VO vs monocular VO".</span> Try a wider baseline
+in the simulator: depth improves, but close objects then shift too much between images to be
+matched, and the rig gets harder to keep rigid.</p>
+
+<h2>Lab 1: depth from a KITTI image <span class="time">15 min</span></h2>
+
+<p>You will write the three functions of this module, check them on synthetic points where the
+answer is exact, then compare them with twin_vo's own stereo matcher on a real image.</p>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab (build as in <a href="0001-big-picture.html">lab 0</a>):
+<pre><code>ros2 run twin_vo_labs lab01_stereo_depth</code></pre>
+  <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab01_stereo_depth/exercise.cpp"><code>course/labs/lab01_stereo_depth/exercise.cpp</code></a>.
+  Fill in <code>depthFromDisparity()</code>, <code>backProject()</code> and
+  <code>depthError()</code>. The projection equations are in the header,
+  <code>exercise.hpp</code>; derive each answer from them, not from this page.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab01_stereo_depth</code></pre>
+  <p class="expected">Part 1 projects 1000 random points into both cameras and checks you get
+  them back. Part 2 runs twin_vo's <code>FeatureTracker</code> and <code>StereoMatcher</code> on
+  frame 0 of sequence 00: about 495 of 700 features get a depth, and yours must agree with
+  twin_vo's to within 10<sup>−5</sup>.</p></li>
+
+  <li><strong>Look</strong> at <code>lab01_depth.png</code> and at the table printed in part 3.
+  Which features have no depth at all? (Hint: sky, and anything only one camera sees.)</li>
+</ol>
+
+<figure>
+  <img src="../assets/img/lab01-depth.jpg" alt="KITTI frame 0 with features coloured by depth: red on the road and parked car nearby, purple on trees, blue on far buildings down the street">
+  <figcaption>What your <code>lab01_depth.png</code> should look like: red is near, blue is 40 m and
+  beyond. The road and the parked car are close, the end of the street is far.</figcaption>
+</figure>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">On KITTI, <var>f<sub>x</sub></var><var>b</var> ≈ 386 px·m. A feature has a disparity of
+  19.3 px. How far away is it?</p>
+  <div class="options">
+    <button>About 5 m</button>
+    <button>About 10 m</button>
+    <button>About 20 m</button>
+    <button>About 40 m</button>
+  </div>
+  <p class="feedback"><var>Z</var> = 386 / 19.3 = 20 m.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">A point moves from 20 m to 40 m away. Its depth error, for the same matching error,</p>
+  <div class="options">
+    <button>grows about four times</button>
+    <button>grows about two times</button>
+    <button>stays about the same</button>
+    <button>shrinks about two times</button>
+  </div>
+  <p class="feedback">δ<var>Z</var> grows with <var>Z</var><sup>2</sup>: twice the distance, four
+  times the error (0.52 m → 2.07 m for half a pixel).</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">What does rectification guarantee about a stereo pair?</p>
+  <div class="options">
+    <button>Both images have exactly the same overall brightness</button>
+    <button>Every pixel has a valid match in both</button>
+    <button>Lens distortion is kept to improve the accuracy</button>
+    <button>A point appears on the same image row</button>
+  </div>
+  <p class="feedback">Rectified cameras are parallel and differ only by the baseline along
+  <var>x</var>, so <var>v</var> is the same in both images and the match search is along one row.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">To back-project a left-image pixel into 3D, what must you know besides the intrinsics?</p>
+  <div class="options">
+    <button>The pose of the camera</button>
+    <button>The depth of the point</button>
+    <button>The colour of the pixel</button>
+    <button>The time of the image</button>
+  </div>
+  <p class="feedback">Projection loses depth; given <var>Z</var>, <var>X</var> = (<var>u</var> −
+  <var>c<sub>x</sub></var>)<var>Z</var>/<var>f<sub>x</sub></var> and likewise for <var>Y</var>.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Geiger, Lenz, Stiller &amp; Urtasun, <a href="https://www.cvlibs.net/publications/Geiger2013IJRR.pdf"><em>Vision
+  meets Robotics: The KITTI Dataset</em></a>, IJRR 2013. Read section II (sensor setup) and
+  section IV (sensor calibration), with equations (3) and (4): about 10 minutes. It is exactly the camera model
+  and data your code is running on. For the full theory of camera models, see Hartley &amp;
+  Zisserman, <a href="https://www.robots.ox.ac.uk/~vgg/hzbook/"><em>Multiple View Geometry</em></a>,
+  chapter 6.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "why is the right camera's
+  <var>P</var>[0,3] negative?", "what does rectification do to the raw images?", "how would I
+  calibrate my own stereo camera?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/stereo-geometry.html">stereo geometry</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0001-big-picture.html">← Module 0: The big picture</a>
+  <a href="0003-fast-corners.html">Module 2: Corner features (FAST) →</a>
+</nav>
+
+</main>
+</body>
+</html>

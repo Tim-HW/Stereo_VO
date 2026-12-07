@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notation · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Reference</nav>
+
+<p class="kicker">Reference sheet</p>
+<h1>Notation</h1>
+<p class="subtitle">Frames, poses and symbols, used the same way in every module and in the code.</p>
+
+<h2>Frames</h2>
+<table>
+  <tr><th>Symbol</th><th>Frame</th><th>Notes</th></tr>
+  <tr><td><strong>w</strong></td><td>World</td><td>The first camera pose. The VO starts at the identity.</td></tr>
+  <tr><td><strong>c</strong>, <strong>c<sub>k</sub></strong></td><td>Left camera at frame <var>k</var></td><td>The reference camera of the stereo pair</td></tr>
+  <tr><td><strong>prev</strong>, <strong>curr</strong></td><td>Left camera at frames <var>k</var>−1 and <var>k</var></td><td>Used for frame-to-frame motion</td></tr>
+</table>
+<p>Camera axes, optical convention: <var>x</var> right, <var>y</var> down, <var>z</var> forward
+(out of the lens). A car driving straight ahead moves along <var>+z</var>.</p>
+
+<h3>On a ROS robot <span class="time">from module 9</span></h3>
+<table>
+  <tr><th>Symbol</th><th>Frame</th><th>Notes</th></tr>
+  <tr><td><strong>body</strong></td><td>The robot (ROS: <code>base_link</code>)</td><td>REP 103 axes: <var>x</var> forward, <var>y</var> left, <var>z</var> up</td></tr>
+  <tr><td><strong>odom</strong></td><td>The first body pose</td><td>REP 105: continuous, drifts. <var>T</var><sub>odom_body</sub> = <var>T</var><sub>body_cam</sub> · <var>T</var><sub>w_c</sub> · <var>T</var><sub>body_cam</sub><sup>−1</sup></td></tr>
+  <tr><td><var>T</var><sub>body_cam</sub></td><td>Camera mounting</td><td>Fixed. Its rotation's columns are the optical axes written in body coordinates</td></tr>
+</table>
+
+<h2>Poses</h2>
+<table>
+  <tr><th>Expression</th><th>Meaning</th></tr>
+  <tr><td><var>T</var><sub>a_b</sub></td><td>Pose of frame <var>b</var> expressed in frame <var>a</var>: a rotation <var>R</var><sub>a_b</sub> and translation <var>t</var><sub>a_b</sub> (the origin of <var>b</var>, in <var>a</var>)</td></tr>
+  <tr><td><var>p</var><sub>a</sub> = <var>T</var><sub>a_b</sub> · <var>p</var><sub>b</sub></td><td>Maps a point from <var>b</var> coordinates into <var>a</var>: <var>R</var><sub>a_b</sub> <var>p</var><sub>b</sub> + <var>t</var><sub>a_b</sub></td></tr>
+  <tr><td><var>T</var><sub>a_b</sub> · <var>T</var><sub>b_c</sub> = <var>T</var><sub>a_c</sub></td><td>Chaining: inner subscripts cancel</td></tr>
+  <tr><td><var>T</var><sub>a_b</sub><sup>−1</sup> = <var>T</var><sub>b_a</sub></td><td>Inverse: subscripts swap</td></tr>
+  <tr><td><var>T</var><sub>w_c</sub></td><td>The camera pose (camera-to-world). What twin_vo outputs and writes to its trajectory file</td></tr>
+  <tr><td><var>T</var><sub>prev_curr</sub></td><td>The camera's motion between two frames, in the previous camera's frame</td></tr>
+</table>
+
+<h3>The two equations of every VO</h3>
+<p class="eq"><var>T</var><sub>prev_curr</sub> = <var>T</var><sub>w_prev</sub><sup>−1</sup> · <var>T</var><sub>w_curr</sub>
+&emsp;&emsp; <var>T</var><sub>w_curr</sub> = <var>T</var><sub>w_prev</sub> · <var>T</var><sub>prev_curr</sub></p>
+
+<h2>In code (GTSAM)</h2>
+<table>
+  <tr><th>Maths</th><th><code>gtsam::Pose3</code></th></tr>
+  <tr><td><var>A</var> · <var>B</var></td><td><code>A.compose(B)</code></td></tr>
+  <tr><td><var>A</var><sup>−1</sup></td><td><code>A.inverse()</code></td></tr>
+  <tr><td><var>A</var><sup>−1</sup> · <var>B</var></td><td><code>A.between(B)</code></td></tr>
+  <tr><td><var>T</var> · <var>p</var></td><td><code>T.transformFrom(p)</code></td></tr>
+  <tr><td><var>T</var><sup>−1</sup> · <var>p</var></td><td><code>T.transformTo(p)</code></td></tr>
+  <tr><td><var>R</var>, <var>t</var></td><td><code>T.rotation()</code>, <code>T.translation()</code></td></tr>
+</table>
+
+<h2>Graph symbols <span class="time">from module 7</span></h2>
+<table>
+  <tr><th>Symbol</th><th>Variable</th></tr>
+  <tr><td><var>X</var>(<var>k</var>)</td><td>Camera pose <var>T</var><sub>w_c<sub>k</sub></sub> at frame <var>k</var></td></tr>
+  <tr><td><var>L</var>(<var>j</var>)</td><td>Landmark <var>j</var>: a 3D point in the world frame</td></tr>
+</table>
+<p>The GTSAM calls for building and solving graphs are on the <a href="factor-graphs.html">factor graphs sheet</a>.</p>
+
+<h2>Camera</h2>
+<table>
+  <tr><th>Symbol</th><th>Meaning</th><th class="num">KITTI</th></tr>
+  <tr><td><var>f<sub>x</sub></var>, <var>f<sub>y</sub></var></td><td>Focal lengths, pixels</td><td class="num">718.856</td></tr>
+  <tr><td><var>c<sub>x</sub></var>, <var>c<sub>y</sub></var></td><td>Principal point, pixels</td><td class="num">607.19, 185.22</td></tr>
+  <tr><td><var>b</var></td><td>Stereo baseline, metres</td><td class="num">0.537</td></tr>
+  <tr><td><var>u</var>, <var>v</var></td><td>Pixel column and row (left image unless subscripted <sub>R</sub>)</td><td></td></tr>
+  <tr><td><var>d</var></td><td>Disparity <var>u</var><sub>L</sub> − <var>u</var><sub>R</sub>, pixels</td><td></td></tr>
+</table>
+
+<p class="expected">Further reading on poses and their algebra: Solà, Deray &amp; Atchuthan,
+<a href="https://arxiv.org/abs/1812.01537"><em>A micro Lie theory for state estimation in
+robotics</em></a>, 2018.</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 0 · The big picture · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/drift-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 0 of 9</nav>
+
+<p class="kicker">Module 0 · 30 minutes</p>
+<h1>The big picture</h1>
+<p class="subtitle">What visual odometry is, how a pose is chained to the next one, and why every
+VO drifts.</p>
+
+<div class="plan">
+  <span class="recall">3 min · predict</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 0</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Turn two absolute camera poses into the motion between them, chain motions back into a
+  trajectory, and explain why a VO's position error grows the longer it runs.
+</div>
+
+<figure>
+  <img src="../assets/img/twin_vo.gif" alt="twin_vo running on KITTI sequence 00: tracked stereo features above, the estimated trajectory in red over the ground truth in green on a street map below">
+  <figcaption>Where the course is going: twin_vo on KITTI sequence 00. Top: tracked features
+  (blue with stereo depth). Bottom: the estimate (red) against ground truth (green). By module 8
+  you will have built every stage of this.</figcaption>
+</figure>
+
+<h2>Predict first <span class="time">3 min</span></h2>
+
+<p>Answer before reading on. A wrong guess is fine: committing to an answer first makes the
+explanation stick.</p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">A VO gets every frame's heading wrong by just 0.01°. The car drives 1000 frames
+  (about 715 m). How far from the truth does the estimate end up?</p>
+  <div class="options">
+    <button>Under 1 metre</button>
+    <button>About 5 metres</button>
+    <button>About 35 metres</button>
+    <button>Over 300 metres</button>
+  </div>
+  <p class="feedback">You will measure it yourself in lab 0 on real KITTI motion: 34.6 m. The
+  heading error adds up to 10° after 1000 frames, and every metre driven after that goes in a
+  slightly wrong direction.</p>
+</div>
+
+<h2>Visual odometry <span class="time">3 min</span></h2>
+
+<p><strong>Visual odometry (VO)</strong> estimates how a camera moves using only its images.
+The name comes from wheel odometry: just as wheel odometry adds up wheel turns, VO adds up the
+motion it sees between consecutive images.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza &amp; Fraundorfer,
+<a href="https://rpg.ifi.uzh.ch/docs/VO_Part_I_Scaramuzza.pdf"><em>Visual Odometry, Part I</em></a>,
+IEEE Robotics &amp; Automation Magazine, 2011, introduction. The term was coined by Nistér
+in 2004.</span> Because it works one frame at a time, a VO never looks back to correct
+itself: that is the job of SLAM, which recognises places it has seen before.</p>
+
+<p>With <em>one</em> camera, motion can only be recovered up to an unknown scale: the images of
+a toy car driving 1 m look the same as a real car driving 10 m. A <strong>stereo</strong> pair
+fixes this. The distance between the two cameras, the <strong>baseline</strong>, is known, so
+depth and motion come out in metres.<span class="sidenote-number"></span><span class="sidenote">Same
+paper, section "Stereo VO vs monocular VO". It also warns that stereo degenerates to the
+monocular case when the scene is much farther away than the baseline: module 1 shows why.</span>
+On KITTI the baseline is about 54 cm.<span class="sidenote-number"></span><span class="sidenote">Geiger
+et al., <a href="https://www.cvlibs.net/publications/Geiger2013IJRR.pdf"><em>Vision meets
+Robotics: The KITTI Dataset</em></a>, IJRR 2013, section II.</span></p>
+
+<h3>The pipeline you will build</h3>
+
+<table>
+  <tr><th>Stage</th><th>What it does</th><th>Module</th></tr>
+  <tr><td>Feature tracking</td><td>Finds corners and follows them from one image to the next</td><td>2, 3</td></tr>
+  <tr><td>Stereo matching</td><td>Finds each corner in the right image; the shift gives its depth</td><td>1, 4</td></tr>
+  <tr><td>Motion estimation</td><td>Last frame's 3D points + their pixels now → camera motion (PnP)</td><td>5</td></tr>
+  <tr><td>Bundle adjustment</td><td>Refines the recent poses and points together in a factor graph</td><td>7, 8</td></tr>
+</table>
+
+<p>Every stage hands the next a better estimate, but in the end the output is a chain of
+motions. So before any computer vision, we need the language of poses.</p>
+
+<h2>Poses, and how they chain <span class="time">4 min</span></h2>
+
+<p>A <strong>pose</strong> is a rotation and a translation together: a rigid transform. We
+write <var>T</var><sub>a_b</sub> for the pose of frame <var>b</var> expressed in frame
+<var>a</var>. It maps a point's coordinates in <var>b</var> into <var>a</var>:</p>
+
+<p class="eq"><var>p</var><sub>a</sub> = <var>T</var><sub>a_b</sub> · <var>p</var><sub>b</sub></p>
+
+<p>The frames used throughout the course:</p>
+<ul>
+  <li><strong>w</strong>, the world: the first camera position. The VO starts at the identity.</li>
+  <li><strong>prev</strong> and <strong>curr</strong>: the camera at two consecutive images.</li>
+  <li>Camera axes follow the optical convention: <var>x</var> right, <var>y</var> down,
+  <var>z</var> forward, out of the lens.</li>
+</ul>
+
+<p>The notation earns its keep through one rule: <em>inner subscripts cancel</em>.</p>
+
+<p class="eq"><var>T</var><sub>w_curr</sub> = <var>T</var><sub>w_prev</sub> · <var>T</var><sub>prev_curr</sub>
+<span class="label">(chaining)</span></p>
+
+<p>Read it as "the world-to-curr path goes through prev". The inverse swaps the subscripts:
+<var>T</var><sub>a_b</sub><sup>−1</sup> = <var>T</var><sub>b_a</sub>. That is all you need to get
+the motion back from two poses, which is the first half of lab 0.</p>
+
+<p>The VO tutorial writes the same rule as <var>C</var><sub>n</sub> = <var>C</var><sub>n−1</sub> <var>T</var><sub>n</sub>.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
+&amp; Fraundorfer, section "Formulation of the VO problem", where <var>C</var> is the camera pose
+and <var>T</var><sub>n</sub> the motion between frames n−1 and n.</span> In twin_vo it is one line,
+in <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L66"><code>stereo_odometry.cpp</code></a>:</p>
+
+<pre><code>const gtsam::Pose3 predicted = motion ? pose_.compose(*motion) : pose_;
+<span class="c">//                                      T_w_prev  ·  T_prev_curr</span></code></pre>
+
+<p>Getting the order wrong is the most common bug in VO code, and it does not crash: the
+trajectory just looks mirrored or bent. The full rules are on the
+<a href="../reference/notation.html">notation sheet</a>.</p>
+
+<h2>Why every VO drifts <span class="time">3 min</span></h2>
+
+<p>Each frame's motion is measured with a small error. Chaining adds that error to the pose,
+and the next motion is applied <em>on top</em> of the wrong pose. Errors are never removed, only
+accumulated: this is <strong>drift</strong>.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
+&amp; Fraundorfer, section "Reducing the drift". They cite a 10 km experiment where windowed
+bundle adjustment cut the final position error by a factor of 2 to 5. twin_vo halves it, as you
+will see in module 8.</span></p>
+
+<p>Heading errors are the worst kind: a wrong heading turns every later metre in the wrong
+direction, so position error grows faster than distance. Try it:</p>
+
+<div class="sim" data-sim="drift"></div>
+
+<p>Set the heading error to zero and add 2 % of scale error: the shape stays right and the
+error stays a fixed share of the distance. Now set the scale back to zero and add a tiny heading
+error. This is why VO papers report drift as a percentage of distance <em>and</em> in degrees
+per 100 m, as you will in module 6.</p>
+
+<h2>Lab 0: chain real poses <span class="time">15 min</span></h2>
+
+<p>You will write the two functions every VO relies on, check them against KITTI ground truth,
+then use them to reproduce the drift you just saw, on a real route.</p>
+
+<ol class="steps">
+  <li><strong>Build</strong>, in the dev container (see the <a href="https://github.com/Tim-HW/twin_VO#quick-start">README</a>):
+<pre><code>cd /root/ros2_ws
+MAKEFLAGS=-j2 colcon build --packages-select twin_vo twin_vo_labs
+source install/setup.bash
+ros2 run twin_vo_labs lab00_poses</code></pre>
+  <p class="expected">Expected: three <code>[FAIL]</code> lines. The functions are still empty.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab00_poses/exercise.cpp"><code>course/labs/lab00_poses/exercise.cpp</code></a>
+  and fill in <code>relativeMotion()</code> and <code>chain()</code>. Write the subscripts on
+  paper first and make the inner ones cancel. <code>A.compose(B)</code> is <var>A</var>·<var>B</var>;
+  <code>A.inverse()</code> is <var>A</var><sup>−1</sup>.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab00_poses</code></pre>
+  <p class="expected">The checks test physical facts, not your code: the car moves about
+  0.8 m per frame, it drives along <var>+z</var> of its own previous camera, and chaining the
+  motions rebuilds the route. If the second check fails, your motion is in the wrong frame.</p></li>
+
+  <li><strong>Read part 2</strong> of the output, then open <code>lab00_drift.png</code>.
+  Which hurts more over 1000 frames: 0.05° of heading per frame, or 1 % of scale?</li>
+</ol>
+
+<figure>
+  <img src="../assets/img/lab00-drift.png" alt="Top-down plot of KITTI sequence 00's first 1000 frames: ground truth in green, two drifting estimates with heading errors in orange and red, and a scale error in purple that stays close to the truth">
+  <figcaption>What your <code>lab00_drift.png</code> should look like. 0.05° per frame puts the
+  end point 182 m away; 1 % of scale, only 3.8 m.</figcaption>
+</figure>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">twin_vo knows the previous pose <var>T</var><sub>w_prev</sub> and has just measured
+  the motion <var>T</var><sub>prev_curr</sub>. Which product is the new pose?</p>
+  <div class="options">
+    <button><var>T</var><sub>prev_curr</sub> · <var>T</var><sub>w_prev</sub></button>
+    <button><var>T</var><sub>w_prev</sub><sup>−1</sup> · <var>T</var><sub>prev_curr</sub></button>
+    <button><var>T</var><sub>w_prev</sub> · <var>T</var><sub>prev_curr</sub></button>
+    <button><var>T</var><sub>prev_curr</sub><sup>−1</sup> · <var>T</var><sub>w_prev</sub></button>
+  </div>
+  <p class="feedback">The inner subscripts must cancel: w_<u>prev</u> · <u>prev</u>_curr = w_curr.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Why does a VO's position error keep growing, even when every frame's error is small?</p>
+  <div class="options">
+    <button>Each pose inherits every earlier motion error</button>
+    <button>The camera calibration slowly changes over time</button>
+    <button>Old features are forgotten by the tracker</button>
+    <button>Ground truth gets less accurate over time</button>
+  </div>
+  <p class="feedback">Poses are chained: the new pose is the old one times a new, slightly
+  wrong motion. Nothing in plain VO ever removes an error once it is in the chain.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">What does the second camera of a stereo pair give that one camera cannot?</p>
+  <div class="options">
+    <button>A wider field of view</button>
+    <button>Faster detection of corner features</button>
+    <button>Colour values for every pixel</button>
+    <button>Motion measured in true metres</button>
+  </div>
+  <p class="feedback">With a known baseline, depth, and therefore motion, comes out in metres.
+  One camera gives motion only up to an unknown scale.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">In lab 0, which error moved the end point furthest after 1000 frames?</p>
+  <div class="options">
+    <button>The 1% scale error per frame</button>
+    <button>The 0.05° heading error per frame</button>
+    <button>Both errors moved it about equally</button>
+  </div>
+  <p class="feedback">Heading errors bend everything that follows: 182 m against 3.8 m for scale.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Scaramuzza &amp; Fraundorfer, <a href="https://rpg.ifi.uzh.ch/docs/VO_Part_I_Scaramuzza.pdf"><em>Visual
+  Odometry, Part I: The First 30 Years and Fundamentals</em></a>, 2011. Read the introduction and
+  "Formulation of the VO problem" (about 15 minutes). It is the standard introduction to the field,
+  and the rest of the course follows its structure.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "why do the subscripts cancel?",
+  "what would a mirrored trajectory tell me?", "how is VO different from SLAM?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/notation.html">notation</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="../index.html">← Course home</a>
+  <a href="0002-stereo-geometry.html">Module 1: Stereo geometry →</a>
+</nav>
+
+</main>
+</body>
+</html>

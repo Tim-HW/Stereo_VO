@@ -8,11 +8,14 @@ recent frames refines it in real time. The result is published as standard ROS 2
 The name comes from the two cameras: the pair's known baseline is what gives depth and scale.
 The system is evaluated on the KITTI odometry benchmark.
 
-![Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)](doc/images/twin_vo.gif)
+![Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)](course/assets/img/twin_vo.gif)
 
 *KITTI sequence 00, first 1600 frames (1.2 km) at 16× real time. Top: tracked features, blue with stereo depth and
 yellow in the left image only. Bottom: the estimate (red) against ground truth (green), drawn on
 OpenStreetMap.*
+
+**Learning stereo VO?** The [course](https://tim-hw.github.io/twin_VO/) ([source](course/))
+walks through every stage of twin_vo in 30-minute modules, with C++ labs on KITTI.
 
 ## Results
 

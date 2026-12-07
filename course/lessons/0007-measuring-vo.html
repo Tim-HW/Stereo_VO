@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 6 · Measuring a VO · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/metrics-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 6 of 9</nav>
+
+<p class="kicker">Module 6 · 30 minutes</p>
+<h1>Measuring a VO</h1>
+<p class="subtitle">"1.2 % drift" and "ATE 6.8 m" describe the same run. What each number
+measures, what it hides, and which one to quote.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 6</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Compute the absolute trajectory error, the relative pose error and the KITTI drift of a
+  trajectory, and predict which kind of error each one punishes.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="0">
+  <p class="q">In RANSAC, what is an inlier?</p>
+  <div class="options">
+    <button>A point that the current model explains well</button>
+    <button>A point that is inside the minimal sample</button>
+    <button>A point with a valid stereo depth value</button>
+    <button>A point near the centre of the image</button>
+  </div>
+  <p class="feedback">A point whose error under the hypothesis (for PnP, its reprojection error) is
+  below the threshold, 2 px in twin_vo (<a href="0006-pnp-ransac.html">module 5</a>).</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">Which per-frame error makes a VO's position error grow faster than the distance driven?</p>
+  <div class="options">
+    <button>A constant scale error</button>
+    <button>A random pixel noise</button>
+    <button>A constant heading error</button>
+    <button>A constant time delay</button>
+  </div>
+  <p class="feedback">A heading error turns every later metre, so the lateral error grows roughly
+  with the square of the distance (<a href="0001-big-picture.html">module 0</a>).</p>
+</div>
+</div>
+
+<h2>Three questions, three metrics <span class="time">5 min</span></h2>
+
+<p>Evaluation needs a <strong>ground truth</strong> trajectory from better sensors (KITTI: an
+RTK-GPS/IMU unit), used only to score, never fed to the VO. Write the true poses
+<var>Q</var><sub><var>i</var></sub> and the estimates <var>P</var><sub><var>i</var></sub>, both
+<var>T</var><sub>w_c</sub> at frame <var>i</var>.</p>
+
+<h3>Absolute trajectory error: how far off is the map?</h3>
+<p class="eq">ATE = √( mean<sub><var>i</var></sub> ‖ trans(<var>Q</var><sub><var>i</var></sub>) − trans(<var>P</var><sub><var>i</var></sub>) ‖<sup>2</sup> )</p>
+<p>One number for global consistency. It needs both trajectories in the same frame: in general
+the estimate is first <em>aligned</em> to the ground truth.<span class="sidenote-number"></span><span class="sidenote">Sturm
+et al., <a href="https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf"><em>A Benchmark for the
+Evaluation of RGB-D SLAM Systems</em></a>, IROS 2012, section VII-B: trajectories in different frames "first need to be aligned". Which alignment is right depends on the sensor: Zhang &amp; Scaramuzza,
+<a href="https://rpg.ifi.uzh.ch/docs/IROS18_Zhang.pdf"><em>A Tutorial on Quantitative Trajectory
+Evaluation for Visual(-Inertial) Odometry</em></a>, IROS 2018.</span> In this course both start at
+the identity, so no alignment is needed. Its weakness: it depends on <em>when</em> an error
+happened. One bad frame early on shifts everything after it.</p>
+
+<h3>Relative pose error: how good is each step?</h3>
+<p class="eq"><var>E</var><sub><var>i</var></sub> = (<var>Q</var><sub><var>i</var></sub><sup>−1</sup> <var>Q</var><sub><var>i</var>+Δ</sub>)<sup>−1</sup> (<var>P</var><sub><var>i</var></sub><sup>−1</sup> <var>P</var><sub><var>i</var>+Δ</sub>),
+&emsp; RPE = √( mean<sub><var>i</var></sub> ‖ trans(<var>E</var><sub><var>i</var></sub>) ‖<sup>2</sup> )
+<span class="label">(Sturm et al., eq. 1–2)</span></p>
+<p>Compare the true and estimated motion over Δ frames: module 0's relative motion, for both
+trajectories. Δ = 1 gives the drift per frame; larger Δ includes how small errors add up. No
+alignment needed, and one early glitch counts once, not forever.</p>
+
+<h3>KITTI drift: what fraction of the distance is lost?</h3>
+<p>The KITTI benchmark computes the relative error over every sub-sequence of 100, 200, …, 800 m of
+driving, divides by its length, and averages: a translational error in percent and a rotational
+error in degrees per metre.<span class="sidenote-number"></span><span class="sidenote">Geiger, Lenz
+&amp; Urtasun, <a href="https://www.cvlibs.net/publications/Geiger2012CVPR.pdf"><em>Are we ready for
+Autonomous Driving? The KITTI Vision Benchmark Suite</em></a>, CVPR 2012, section 2.5, equations (2)–(3); the
+segment lengths are on the <a href="https://www.cvlibs.net/datasets/kitti/eval_odometry.php">odometry
+benchmark page</a>.</span> The paper's reason for not using the end-point error: "rotational errors
+earlier in the sequence lead to larger end-point errors". This is the number twin_vo quotes:
+1.20 % on sequence 00.</p>
+
+<div class="sim" data-sim="metrics"></div>
+
+<h2>What each one hides <span class="time">5 min</span></h2>
+
+<table>
+  <tr><th>Error</th><th>ATE</th><th>RPE, Δ = 1</th><th>KITTI drift</th></tr>
+  <tr><td>Small heading bias</td><td>large, grows fast</td><td>tiny</td><td>clear</td></tr>
+  <tr><td>Scale error</td><td>grows with distance</td><td>small, constant</td><td>equals the scale error</td></tr>
+  <tr><td>One bad frame</td><td>large</td><td>one bad term only</td><td>a few segments</td></tr>
+  <tr><td>Jitter, no bias</td><td>small</td><td>large</td><td>small</td></tr>
+</table>
+
+<p>So quote more than one. A VO that is smooth step by step (low RPE at Δ = 1) can still drift
+badly, and a VO with low drift can be jumpy. Lab 6 shows exactly this with twin_vo.</p>
+
+<h2>Lab 6: three metrics, two VOs <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab06_metrics</code></pre>
+  <p class="expected">Expected: four <code>[FAIL]</code> lines.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab06_metrics/exercise.cpp"><code>course/labs/lab06_metrics/exercise.cpp</code></a>
+  and write <code>ateRmse()</code>, <code>rpeRmse()</code> and <code>kittiDrift()</code>. The
+  formulas are in the header. For the drift, walk the ground-truth path to find, from each
+  10th frame, the first frame at least <code>length</code> metres further on.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab06_metrics</code></pre>
+  <p class="expected">Part 1 tests synthetic cases (an offset is all ATE and no RPE, a 1 % scale
+  error is 1 % drift, …). Part 2 runs twin_vo twice over 1 200 frames of KITTI 00, without and
+  with bundle adjustment, which takes a couple of minutes.</p></li>
+
+  <li><strong>Read</strong> the table. You should see something like:
+<pre><code>                               ATE   RPE 1 frame  RPE 50 frames  KITTI drift
+PnP only (--no-ba)         12.80 m       0.022 m        0.578 m       2.25 %
+PnP + bundle adjustment    10.15 m       0.035 m        0.591 m       1.33 %</code></pre>
+  Bundle adjustment cuts the drift by 40 %, yet its 1-frame RPE is <em>worse</em>. Write down a
+  guess why; module 8 answers it.</li>
+</ol>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="1">
+  <p class="q">An estimate is the ground truth shifted by a constant 5 m. What are its ATE and RPE?</p>
+  <div class="options">
+    <button>ATE 0 m, RPE 5 m</button>
+    <button>ATE 5 m, RPE 0 m</button>
+    <button>ATE 5 m, RPE 5 m</button>
+    <button>ATE 0 m, RPE 0 m</button>
+  </div>
+  <p class="feedback">Every position is 5 m off, but every motion is exactly right: the
+  relative error cancels the offset.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">Why does KITTI average over 100 to 800 m segments rather than use the end-point error?</p>
+  <div class="options">
+    <button>The end point has no ground truth</button>
+    <button>Segments are much faster to compute overall</button>
+    <button>Segments ignore all of the rotational errors</button>
+    <button>An early error would dominate the end</button>
+  </div>
+  <p class="feedback">An early heading error moves the end point far more than the same error near
+  the end. Averaging over many segments weighs every part of the run equally.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">VO A has a lower 1-frame RPE than VO B, but twice B's KITTI drift. Which is likely true?</p>
+  <div class="options">
+    <button>A is smoother, but biased over distance</button>
+    <button>A is better on every error type</button>
+    <button>B has a large constant position offset</button>
+    <button>B has no heading error at all</button>
+  </div>
+  <p class="feedback">A low step error means little jitter; a high drift means small errors that
+  add up the same way, typically a heading or scale bias. This is twin_vo without BA vs with it.</p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="q">A VO overestimates every step by 1 %. Its KITTI translational drift is about</p>
+  <div class="options">
+    <button>0.1 %</button>
+    <button>0.5 %</button>
+    <button>1 %</button>
+    <button>2 %</button>
+  </div>
+  <p class="feedback">A scale error makes every segment 1 % too long, so the relative error is 1 %
+  of the length, whatever the segment.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Sturm, Engelhard, Endres, Burgard &amp; Cremers, <a href="https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf"><em>A
+  Benchmark for the Evaluation of RGB-D SLAM Systems</em></a>, IROS 2012. Read section VII
+  (evaluation metrics: RPE and ATE), about 10 minutes. Then section 2.5 of the
+  <a href="https://www.cvlibs.net/publications/Geiger2012CVPR.pdf">KITTI benchmark paper</a> (Geiger et al.
+  2012) for the drift metric.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "how is a trajectory aligned
+  before computing ATE (Umeyama / Horn)?", "why does a monocular VO need a similarity alignment?",
+  "what does the rotational drift in deg/m add?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/motion.html">motion and metrics cheat sheet</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0006-pnp-ransac.html">← Module 5: PnP + RANSAC</a>
+  <a href="0008-factor-graphs.html">Module 7: Factor graphs &amp; GTSAM →</a>
+</nav>
+
+</main>
+</body>
+</html>

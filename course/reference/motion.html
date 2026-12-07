@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion and metrics cheat sheet · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Reference ·
+<a href="../lessons/0006-pnp-ransac.html">Module 5</a> ·
+<a href="../lessons/0007-measuring-vo.html">Module 6</a></nav>
+
+<p class="kicker">Reference sheet</p>
+<h1>Motion and metrics</h1>
+<p class="subtitle">PnP, RANSAC, and the three numbers used to score a trajectory.</p>
+
+<h2>PnP <span class="time">module 5</span></h2>
+<table>
+  <tr><th>Item</th><th>Rule</th></tr>
+  <tr><td>Problem</td><td>3D points <var>P</var><sub><var>i</var></sub> (previous camera, metres) and their pixels <var>u</var><sub><var>i</var></sub> now: find <var>R</var>, <var>t</var> with <var>u</var><sub><var>i</var></sub> ≈ π(<var>K</var>(<var>R</var><var>P</var><sub><var>i</var></sub> + <var>t</var>)).</td></tr>
+  <tr><td>Minimal</td><td>P3P: 3 points, up to 4 solutions; a 4th point picks one (OpenCV <code>SOLVEPNP_AP3P</code>).</td></tr>
+  <tr><td>Many points</td><td>EPnP, linear in the number of points; then refine the reprojection error with Levenberg-Marquardt.</td></tr>
+  <tr><td>Direction</td><td>(<var>R</var>, <var>t</var>) = <var>T</var><sub>curr_prev</sub>. Motion: <var>T</var><sub>prev_curr</sub> = <var>T</var><sub>curr_prev</sub><sup>−1</sup>.</td></tr>
+  <tr><td>Scale</td><td>Metric, because the points come from stereo.</td></tr>
+  <tr><td>twin_vo</td><td><code>solvePnPRansac</code>: 100 iterations, 2 px, confidence 0.999; refine on inliers; at least 30 inliers, else constant velocity.</td></tr>
+</table>
+
+<h2>RANSAC <span class="time">module 5</span></h2>
+<ol>
+  <li>Sample a minimal set (<var>n</var> points) at random; fit the model.</li>
+  <li>Count inliers: points with error below the threshold.</li>
+  <li>Keep the model with the most inliers; update <var>k</var> from its inlier ratio.</li>
+  <li>After <var>k</var> samples, refit on all inliers of the best model.</li>
+</ol>
+<p class="eq"><var>k</var> = log(1 − <var>z</var>) / log(1 − <var>w</var><sup><var>n</var></sup>)</p>
+<table>
+  <tr><th>Inlier ratio <var>w</var></th><th class="num"><var>n</var> = 2</th><th class="num"><var>n</var> = 4</th><th class="num"><var>n</var> = 5</th><th class="num"><var>n</var> = 8</th></tr>
+  <tr><td>90 %</td><td class="num">3</td><td class="num">5</td><td class="num">6</td><td class="num">9</td></tr>
+  <tr><td>70 %</td><td class="num">7</td><td class="num">17</td><td class="num">26</td><td class="num">78</td></tr>
+  <tr><td>50 %</td><td class="num">17</td><td class="num">72</td><td class="num">146</td><td class="num">1 177</td></tr>
+  <tr><td>30 %</td><td class="num">49</td><td class="num">567</td><td class="num">1 893</td><td class="num">70 188</td></tr>
+</table>
+<p class="expected">Samples needed for <var>z</var> = 99 %, rounded up.</p>
+
+<h2>Metrics <span class="time">module 6</span></h2>
+<p>Ground truth <var>Q</var><sub><var>i</var></sub>, estimate <var>P</var><sub><var>i</var></sub>, both <var>T</var><sub>w_c</sub>.</p>
+<table>
+  <tr><th>Metric</th><th>Definition</th><th>Punishes</th><th>Hides</th></tr>
+  <tr><td>ATE</td><td>RMSE of ‖trans(<var>Q</var><sub><var>i</var></sub>) − trans(<var>P</var><sub><var>i</var></sub>)‖, after alignment if the frames differ</td><td>Global inconsistency</td><td>When the error happened</td></tr>
+  <tr><td>RPE (Δ)</td><td><var>E</var><sub><var>i</var></sub> = (<var>Q</var><sub><var>i</var></sub><sup>−1</sup><var>Q</var><sub><var>i</var>+Δ</sub>)<sup>−1</sup>(<var>P</var><sub><var>i</var></sub><sup>−1</sup><var>P</var><sub><var>i</var>+Δ</sub>), RMSE of ‖trans(<var>E</var><sub><var>i</var></sub>)‖</td><td>Local error over Δ frames</td><td>Slow biases (at small Δ)</td></tr>
+  <tr><td>KITTI drift</td><td>Mean ‖trans(<var>E</var>)‖ / length over segments of 100, 200, …, 800 m</td><td>Error per distance driven</td><td>Jitter; absolute position</td></tr>
+</table>
+
+<h3>twin_vo on KITTI 00 (all 4 541 frames)</h3>
+<table>
+  <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
+  <tr><td>PnP only</td><td class="num">2.37 %</td><td class="num">25.34 m</td><td class="num">54.01 m</td></tr>
+  <tr><td>PnP + sliding-window BA</td><td class="num">1.20 %</td><td class="num">6.77 m</td><td class="num">18.86 m</td></tr>
+</table>
+
+<p class="expected">Sources: Fischler &amp; Bolles 1981 (<a href="https://www.sri.com/wp-content/uploads/2021/12/ransac-publication.pdf">PDF</a>),
+Sturm et al. 2012 (<a href="https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf">PDF</a>),
+Geiger et al. 2012 (<a href="https://www.cvlibs.net/publications/Geiger2012CVPR.pdf">PDF</a>).</p>
+
+</div>
+</body>
+</html>
