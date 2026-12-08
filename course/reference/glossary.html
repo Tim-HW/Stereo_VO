@@ -21,6 +21,7 @@ module where it is introduced is in brackets.</p>
   <tr><td><strong>Aperture problem</strong> [3]</td><td>Seen through a small window, an edge's motion along itself cannot be measured: one pixel's equation fixes only the motion along its gradient.</td></tr>
   <tr><td><strong>ATE</strong> [6]</td><td>Absolute trajectory error: the RMS distance between estimated and true positions, after alignment if needed.</td></tr>
   <tr><td><strong>Back-projection</strong> [1]</td><td>Turning a pixel and a depth into a 3D point in the camera frame. The inverse of projection, which needs the depth.</td></tr>
+  <tr><td><strong>Back-substitution</strong> [10]</td><td>After solving for the poses, recovering each eliminated landmark's correction from its own 3 × 3 system.</td></tr>
   <tr><td><strong>Baseline</strong> [0]</td><td>The distance between the two cameras of a stereo pair, <var>b</var>. KITTI: 0.537 m. It gives stereo its metric scale.</td></tr>
   <tr><td><strong>Block matching</strong> [4]</td><td>Finding a pixel's match by comparing a small window around it with windows along the same row of the other image, e.g. with SSD.</td></tr>
   <tr><td><strong>Bundle adjustment (BA)</strong> [8]</td><td>Optimising camera poses and 3D landmarks together, so that every landmark reprojects onto every pixel where it was observed.</td></tr>
@@ -35,8 +36,10 @@ module where it is introduced is in brackets.</p>
   <tr><td><strong>Factor graph</strong> [7]</td><td>A graph of variables (unknowns) and factors (measurements); its MAP estimate is a weighted nonlinear least-squares problem.</td></tr>
   <tr><td><strong>FAST</strong> [2]</td><td>Features from Accelerated Segment Test: a pixel is a corner if <var>n</var> contiguous pixels on a 16-pixel circle are all brighter or all darker than it by a threshold. twin_vo uses <var>n</var> = 9.</td></tr>
   <tr><td><strong>Feature</strong> [2]</td><td>An image point worth tracking (here, a FAST corner), with an id kept from frame to frame.</td></tr>
+  <tr><td><strong>Fill-in</strong> [10]</td><td>Non-zero blocks created by eliminating a variable: everything it was coupled to becomes coupled together.</td></tr>
   <tr><td><strong>Forward-backward check</strong> [3]</td><td>Track a point into the next image and back again; drop it if it does not return close to where it started (twin_vo: 1 px).</td></tr>
   <tr><td><strong>Frame</strong> [0]</td><td>Two meanings, kept apart by context: one image (or stereo pair) in time, "frame <var>k</var>"; or a coordinate frame, "the world frame".</td></tr>
+  <tr><td><strong>Gauss-Newton</strong> [10]</td><td>Solving nonlinear least squares by repeatedly linearising the residuals and solving the normal equations.</td></tr>
   <tr><td><strong>Ground truth</strong> [0]</td><td>The true trajectory, measured by better sensors (KITTI: GPS/IMU). Used only to evaluate, never by the VO.</td></tr>
   <tr><td><strong>Huber kernel</strong> [7]</td><td>A robust cost: quadratic for small errors, linear beyond a threshold, so one outlier cannot dominate the solution.</td></tr>
   <tr><td><strong>Inlier / outlier</strong> [5]</td><td>A data point that agrees with the model within a threshold / one that does not (a wrong match, a moving object).</td></tr>
@@ -45,12 +48,14 @@ module where it is introduced is in brackets.</p>
   <tr><td><strong>KITTI drift</strong> [6]</td><td>The relative translation error over every 100–800 m segment of a run, divided by the segment length, averaged, in percent.</td></tr>
   <tr><td><strong>KLT</strong> [3]</td><td>Kanade-Lucas-Tomasi tracking: pyramidal Lucas-Kanade optical flow on good features.</td></tr>
   <tr><td><strong>Landmark</strong> [8]</td><td>A 3D point in the world frame, estimated as a variable in bundle adjustment: <var>L</var>(<var>j</var>).</td></tr>
+  <tr><td><strong>Levenberg-Marquardt</strong> [10]</td><td>Gauss-Newton with a damping term λ that shortens the step whenever it would raise the cost.</td></tr>
   <tr><td><strong>Loop closure</strong> [7]</td><td>A measurement linking two poses far apart in time, from recognising a place seen before.</td></tr>
   <tr><td><strong>MAP estimate</strong> [7]</td><td>Maximum a posteriori: the most probable values of the variables given all measurements.</td></tr>
   <tr><td><strong>Marginal covariance</strong> [7]</td><td>The uncertainty of one variable after accounting for every factor in the graph.</td></tr>
   <tr><td><strong>Marginalisation</strong> [8]</td><td>Removing a variable from the graph while keeping its information as a prior on the variables it was connected to.</td></tr>
   <tr><td><strong>Motion</strong> [0]</td><td>The relative pose between two consecutive frames, <var>T</var><sub>prev_curr</sub>.</td></tr>
   <tr><td><strong>Non-maximal suppression</strong> [2]</td><td>Keeping only the strongest of neighbouring detections.</td></tr>
+  <tr><td><strong>Normal equations</strong> [10]</td><td><var>H</var> <var>dx</var> = <var>b</var> with <var>H</var> = Σ <var>J</var><sup>T</sup><var>J</var>: the linear system one Gauss-Newton step solves.</td></tr>
   <tr><td><strong>Occlusion</strong> [4]</td><td>A part of the scene visible in one image but hidden in the other; it has no correct match.</td></tr>
   <tr><td><strong>odom frame</strong> [9]</td><td>REP 105's world-fixed frame for odometry: the pose in it is continuous but drifts without bound.</td></tr>
   <tr><td><strong>Optical flow</strong> [3]</td><td>The apparent motion of an image point between two frames, in pixels.</td></tr>
@@ -62,10 +67,12 @@ module where it is introduced is in brackets.</p>
   <tr><td><strong>Projection</strong> [1]</td><td>Mapping a 3D point to a pixel: <var>u</var> = <var>f<sub>x</sub></var><var>X</var>/<var>Z</var> + <var>c<sub>x</sub></var>. Loses depth.</td></tr>
   <tr><td><strong>RANSAC</strong> [5]</td><td>Random sample consensus: fit models to random minimal samples, keep the one most data agree with, refit on its inliers.</td></tr>
   <tr><td><strong>Rectified</strong> [1]</td><td>A stereo pair warped so that both cameras are parallel and a point appears on the same row in both images.</td></tr>
+  <tr><td><strong>Reduced camera system</strong> [10]</td><td>The poses-only system <var>S</var> <var>dp</var> = <var>g</var> left after eliminating the landmarks.</td></tr>
   <tr><td><strong>REP 103</strong> [9]</td><td>ROS's convention for units and axes: body frames are <var>x</var> forward, <var>y</var> left, <var>z</var> up.</td></tr>
   <tr><td><strong>Reprojection error</strong> [5]</td><td>The distance in pixels between where a point was observed and where the current estimate projects it.</td></tr>
   <tr><td><strong>RPE</strong> [6]</td><td>Relative pose error: the error of the estimated motion over Δ frames, compared with the true motion.</td></tr>
   <tr><td><strong>Scale</strong> [0]</td><td>The metric size of the motion. One camera cannot measure it; a stereo pair can.</td></tr>
+  <tr><td><strong>Schur complement</strong> [10]</td><td>What is left of a linear system after eliminating one block of variables; used to eliminate landmarks and to marginalise.</td></tr>
   <tr><td><strong>SLAM</strong> [0]</td><td>Simultaneous localisation and mapping: VO plus a map, and recognising revisited places to correct drift. Out of scope for this course.</td></tr>
   <tr><td><strong>Sliding window</strong> [8]</td><td>Optimising only the last <var>N</var> frames (twin_vo: 10), marginalising older ones.</td></tr>
   <tr><td><strong>SSD</strong> [4]</td><td>Sum of squared differences between two image windows: a matching cost, lowest for the best match.</td></tr>

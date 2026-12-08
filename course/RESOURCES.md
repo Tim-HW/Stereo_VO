@@ -44,6 +44,10 @@
   The incremental solver under GTSAM's fixed-lag smoother. Use for: module 8.
 - [Code: GTSAM `IncrementalFixedLagSmoother.h`](https://github.com/borglab/gtsam/blob/develop/gtsam/nonlinear/IncrementalFixedLagSmoother.h)
   The smoother twin_vo uses. Use for: module 8.
+- [Paper: _Bundle Adjustment — A Modern Synthesis_ by Triggs, McLauchlan, Hartley & Fitzgibbon (Vision Algorithms 2000)](https://inria.hal.science/inria-00548290/document)
+  4.2 step control (damped Newton, Levenberg-Marquardt: "for large steps the second order cost prediction may be inaccurate"); 6.1 the Schur complement and the reduced camera system, eq. (20), and Brown's 1958 method. Primary source for module 10.
+- [Code: glass-core](https://github.com/Tim-HW/glass-core)
+  The course author's estimation engine (Gauss-Newton on a manifold, `schurMarginalize`, IMU preintegration), a submodule in `course/labs/third_party/`. Use for: module 10's lab; IMU preintegration if the course adds VIO.
 - [Standard: REP 103, Standard Units of Measure and Coordinate Conventions](https://www.ros.org/reps/rep-0103.html)
   Body axes x forward, y left, z up; `_optical` frames z forward, x right, y down. Use for: module 9.
 - [Standard: REP 105, Coordinate Frames for Mobile Platforms](https://www.ros.org/reps/rep-0105.html)

@@ -8,67 +8,16 @@
 
 #include "exercise.hpp"
 #include "kitti_poses.hpp"
+#include "kitti_window.hpp"
 #include "lab.hpp"
-
-#include "twin_vo/frontend/feature_tracker.hpp"
-#include "twin_vo/frontend/stereo_matcher.hpp"
-#include "twin_vo/motion/pnp_motion.hpp"
 
 #include <gtsam/geometry/StereoCamera.h>
 #include <gtsam/inference/Symbol.h>
-
-#include <opencv2/imgcodecs.hpp>
 
 #include <cmath>
 #include <random>
 
 using gtsam::symbol_shorthand::X;
-
-namespace {
-cv::Mat load(const std::string& seq, const char* cam, int i) {
-    char name[32];
-    std::snprintf(name, sizeof(name), "%06d.png", i);
-    return cv::imread(seq + "/" + cam + "/" + name, cv::IMREAD_GRAYSCALE);
-}
-
-// Track features over frames start .. start + n - 1 with twin_vo's front-end
-Window collect(const twin_vo::StereoConfig& camera, const std::string& seq, int start, int n) {
-    twin_vo::FeatureTracker tracker;
-    twin_vo::StereoMatcher matcher(camera);
-    twin_vo::PnpMotion pnp(camera);
-    Window w;
-    twin_vo::Features prev;
-    twin_vo::StereoMatches prev_stereo;
-    cv::Mat prev_left;
-    gtsam::Pose3 pose;
-    for (int j = 0; j < n; ++j) {
-        const cv::Mat left = load(seq, "image_0", start + j), right = load(seq, "image_1", start + j);
-        twin_vo::Features f;
-        if (j > 0) {
-            std::vector<size_t> source;
-            f = tracker.track(prev_left, left, prev, source);
-            std::vector<cv::Point3f> obj;
-            std::vector<cv::Point2f> img;
-            for (size_t i = 0; i < f.size(); ++i)
-                if (prev_stereo.hasDepth(source[i])) {
-                    obj.push_back(prev_stereo.points_cam[source[i]]);
-                    img.push_back(f.points[i]);
-                }
-            if (const auto m = pnp.estimate(obj, img)) pose = pose.compose(m->T_prev_curr);
-        }
-        if (static_cast<int>(f.size()) < camera.features_min) tracker.topUp(left, f, camera.features_max);
-        const auto stereo = matcher.match(left, right, f.points);
-        for (size_t i = 0; i < f.size(); ++i)
-            if (stereo.hasDepth(i))
-                w.observations.push_back({j, f.ids[i], f.points[i].x, stereo.right_u[i], f.points[i].y});
-        w.initial_poses.push_back(pose);
-        prev = std::move(f);
-        prev_stereo = stereo;
-        prev_left = left;
-    }
-    return w;
-}
-}  // namespace
 
 int main() {
     char buf[220];
@@ -109,7 +58,7 @@ int main() {
     };
     std::printf("  %6s %10s %22s %22s\n", "start", "landmarks", "PnP chain", "bundle adjustment");
     for (int start = 50; start < 1250; start += 100) {
-        const Window w = collect(camera, seq, start, n);
+        const Window w = lab::collectWindow(camera, seq, start, n);
         const gtsam::Values result = refineWindow(w, camera);
         const gtsam::Pose3 truth = gt[start].between(gt[start + n - 1]);
         const double e_pnp = (w.initial_poses.back().translation() - truth.translation()).norm();

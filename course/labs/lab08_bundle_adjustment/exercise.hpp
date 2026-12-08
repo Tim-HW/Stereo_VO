@@ -9,6 +9,7 @@
 //   landmarks L(t): the 3D point (world frame) of feature track t
 //   factors   one stereo factor per observation: measured (uL, uR, v) vs projected
 
+#include "kitti_window.hpp"  // Observation, Window
 #include "twin_vo/stereo_config.hpp"
 
 #include <gtsam/geometry/Pose3.h>
@@ -16,17 +17,6 @@
 #include <gtsam/nonlinear/Values.h>
 
 #include <vector>
-
-struct Observation {
-    int frame;          // 0 .. number of frames - 1
-    int track;          // feature track id: the same 3D point in every frame
-    double uL, uR, v;   // pixels: left column, right column, row
-};
-
-struct Window {
-    std::vector<gtsam::Pose3> initial_poses;  // from PnP; initial_poses[0] is the identity
-    std::vector<Observation> observations;
-};
 
 // Where a world point appears in the stereo pair of a camera at pose T_w_c (module 1, plus
 // a change of frame). Return (uL, uR, v).

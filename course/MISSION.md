@@ -11,6 +11,8 @@ evaluating a working stereo VO themselves, using the real twin_vo code on KITTI.
 - A student can run twin_vo on KITTI, measure it (ATE, RPE, KITTI drift) and explain why bundle
   adjustment halves the drift
 - A student can adapt it to their own calibrated stereo camera through ROS 2
+- A student can open the solver: write a Gauss-Newton step of bundle adjustment with the Schur
+  complement, and say why real solvers damp their steps
 
 ## Constraints
 - Each module takes about 30 minutes

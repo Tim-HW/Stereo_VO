@@ -1,6 +1,6 @@
 # Stereo VO
 
-**📘 Course:** [tim-hw.github.io/twin_VO](https://tim-hw.github.io/twin_VO/): learn stereo visual odometry with twin_vo, in ten 30-minute modules with C++ labs.
+**📘 Course:** [tim-hw.github.io/twin_VO](https://tim-hw.github.io/twin_VO/): learn stereo visual odometry with twin_vo, in eleven 30-minute modules with C++ labs.
 
 Stereo visual odometry for ROS 2. A calibrated stereo camera gives the camera's motion in metres
 with no GPS, no IMU and no ground truth, and a GTSAM bundle adjustment over a sliding window of
@@ -75,6 +75,14 @@ The same core runs in two programs: `kitti_runner` (offline, images from disk) a
    also gives the pose's covariance.
 
 ## Quick start
+
+Clone with `--recursive`, to also get [glass-core](https://github.com/Tim-HW/glass-core), which the
+course's lab 10 uses (in a clone made without it: `git submodule update --init`):
+
+```bash
+git clone --recursive https://github.com/Tim-HW/Stereo_VO.git
+cd Stereo_VO
+```
 
 **One command** (on a Linux host with Docker): builds the image, downloads KITTI if it is
 missing (23 GB, asks first), builds the code and launches the stereo VO with its windows.

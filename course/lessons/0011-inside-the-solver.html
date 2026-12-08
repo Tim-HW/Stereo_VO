@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 10 · Inside the solver · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="../assets/sim-kit.js"></script>
+<script src="../assets/schur-sim.js" defer></script>
+</head>
+<body>
+<main>
+
+<nav class="top"><a href="../index.html">Stereo VO with twin_vo</a> · Module 10 of 10</nav>
+
+<p class="kicker">Module 10 · 30 minutes</p>
+<h1>Inside the solver</h1>
+<p class="subtitle">Open the box GTSAM solves for you: the normal equations of bundle adjustment,
+the Schur complement that makes them cheap, and the same trick used to marginalise a frame.</p>
+
+<div class="plan">
+  <span class="recall">3 min · recall</span>
+  <span class="learn">10 min · concepts</span>
+  <span class="lab">15 min · lab 10</span>
+  <span class="exit">2 min · quiz</span>
+</div>
+
+<div class="box goal">
+  <span class="label">By the end you can</span>
+  Write one Gauss-Newton step of bundle adjustment as linear algebra, eliminate the landmarks
+  with the Schur complement, explain why that is hundreds of times faster than solving the whole
+  system, and say what marginalisation does to the matrix.
+</div>
+
+<h2>Recall <span class="time">3 min</span></h2>
+
+<div id="recall">
+<div class="quiz" data-answer="2">
+  <p class="q">Bundle adjustment in twin_vo starts each new pose from</p>
+  <div class="options">
+    <button>KITTI's ground truth poses</button>
+    <button>GPS fixes per frame</button>
+    <button>PnP between consecutive frames</button>
+    <button>the identity, every time</button>
+  </div>
+  <p class="feedback">PnP gives the first guess; the optimiser refines it from there
+  (<a href="0009-bundle-adjustment.html">module 8</a>). A solver that only refines needs a
+  reasonable start.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">When a pose leaves twin_vo's sliding window, its information</p>
+  <div class="options">
+    <button>is deleted together with the pose</button>
+    <button>stays as a prior on neighbours</button>
+    <button>is folded into the ground truth</button>
+    <button>is kept and re-solved each frame</button>
+  </div>
+  <p class="feedback">Marginalisation keeps it as a prior, linearised once
+  (<a href="0009-bundle-adjustment.html#window-breaks">module 8, going further</a>). This module shows
+  what that prior is.</p>
+</div>
+</div>
+
+<h2>One step: the normal equations <span class="time">3 min</span></h2>
+
+<p>Bundle adjustment minimises a sum of squared, whitened residuals, one per stereo factor
+(module 8). It is non-linear, so it is solved in steps. At the current estimate, each factor's
+residual is replaced by its first-order approximation in a small correction
+<var>dx</var>:</p>
+
+<p class="eq"><var>r</var>(<var>x</var> ⊞ <var>dx</var>) ≈ <var>r</var> + <var>J</var> <var>dx</var>
+<span class="label">(linearisation)</span></p>
+
+<p>⊞ applies the correction: a landmark simply adds its 3 numbers, a pose composes with the
+exponential of its 6 (module 0's poses are not vectors). Minimising Σ ‖<var>r</var> + <var>J</var> <var>dx</var>‖²
+is then a linear least-squares problem, and setting its gradient to zero gives the
+<strong>normal equations</strong>:</p>
+
+<p class="eq">( Σ <var>J</var><sup>T</sup><var>J</var> ) <var>dx</var> = − Σ <var>J</var><sup>T</sup><var>r</var>
+&nbsp;&nbsp;i.e.&nbsp;&nbsp; <var>H</var> <var>dx</var> = <var>b</var>
+<span class="label">(one Gauss-Newton step)</span></p>
+
+<p>Solve, apply <var>dx</var>, linearise again, repeat: that is Gauss-Newton. Each factor adds
+<var>J</var><sup>T</sup><var>J</var> only to the blocks of the variables it touches. That one fact
+gives <var>H</var> its shape. glass-core, a small estimation engine written for LiDAR- and
+visual-inertial odometry, builds <var>H</var> exactly this way, one residual at a time
+(<a href="https://github.com/Tim-HW/glass-core/blob/main/include/glass_core/gauss_newton.hpp"><code>NormalEquationsN</code></a>).</p>
+
+<h2>The shape of <var>H</var> <span class="time">3 min</span></h2>
+
+<p>A stereo factor touches one pose and one landmark. So in <var>H</var>, two landmarks are
+never coupled: the landmark block <var>H</var><sub>ll</sub> is <strong>block diagonal</strong>,
+one 3 × 3 block per landmark. Poses are coupled to the landmarks they see, and to each other
+only through the motion factors and the prior. Order the variables poses first, then
+landmarks, and look:</p>
+
+<div class="sim" data-sim="schur"></div>
+
+<p>A 20-frame KITTI window in lab 10 has 836 landmarks: <var>H</var> is 2&nbsp;628 × 2&nbsp;628, but only
+120 of its columns are poses.</p>
+
+<h2>Eliminate the landmarks <span class="time">3 min</span></h2>
+
+<p>Split <var>dx</var> into the poses <var>dp</var> and the landmarks <var>dl</var>:</p>
+
+<p class="eq"><var>H</var><sub>pp</sub> <var>dp</var> + <var>H</var><sub>pl</sub> <var>dl</var> = <var>b</var><sub>p</sub>
+<span class="label">(pose rows)</span></p>
+<p class="eq"><var>H</var><sub>lp</sub> <var>dp</var> + <var>H</var><sub>ll</sub> <var>dl</var> = <var>b</var><sub>l</sub>
+<span class="label">(landmark rows)</span></p>
+
+<p>The landmark rows give <var>dl</var> = <var>H</var><sub>ll</sub><sup>−1</sup> (<var>b</var><sub>l</sub> − <var>H</var><sub>lp</sub> <var>dp</var>).
+Put that into the pose rows and the landmarks are gone:</p>
+
+<p class="eq"><var>S</var> <var>dp</var> = <var>g</var>
+<span class="label">(reduced camera system)</span></p>
+<p class="eq"><var>S</var> = <var>H</var><sub>pp</sub> − <var>H</var><sub>pl</sub> <var>H</var><sub>ll</sub><sup>−1</sup> <var>H</var><sub>lp</sub>, &nbsp;&nbsp;
+<var>g</var> = <var>b</var><sub>p</sub> − <var>H</var><sub>pl</sub> <var>H</var><sub>ll</sub><sup>−1</sup> <var>b</var><sub>l</sub>
+<span class="label">(Schur complement)</span></p>
+
+<p><var>S</var> is 6<var>N</var> × 6<var>N</var> for <var>N</var> poses, however many landmarks there
+are. Because <var>H</var><sub>ll</sub> is block diagonal, its inverse is just one 3 × 3 inverse per
+landmark, and <var>S</var> is a sum of one small contribution per landmark. Triggs et al.: "H<sub>SS</sub>
+is block diagonal, so the reduction can be calculated rapidly by a sum of contributions from the
+individual 3D features".<span class="sidenote-number"></span><span class="sidenote">Triggs, McLauchlan,
+Hartley &amp; Fitzgibbon, <a href="https://inria.hal.science/inria-00548290/document"><em>Bundle
+Adjustment — A Modern Synthesis</em></a>, 2000, section 6.1, equation (20). They note that Brown's
+original 1958 bundle adjustment already solved this reduced system.</span> Once <var>dp</var> is
+known, each landmark's <var>dl</var> comes back from its own 3 × 3 solve
+(<strong>back-substitution</strong>). The cost of a dense solve grows with the cube of the size: 2&nbsp;628
+against 120 is a factor of about 10&nbsp;000 in operations.</p>
+
+<h2>The same trick, used to forget <span class="time">1 min</span></h2>
+
+<p>Marginalising a variable is the same algebra: eliminate it with a Schur complement and keep
+the reduced system as a prior on what remains. glass-core's
+<a href="https://github.com/Tim-HW/glass-core/blob/main/include/glass_core/marginalization.hpp"><code>schurMarginalize</code></a>
+does it in a dozen lines. Choose "H: pose 0 marginalised" in the simulator: everything pose 0
+touched is now coupled (the <strong>fill-in</strong>). That dense block is computed at the estimate of
+the moment and never recomputed, which is exactly how a stale prior can pin a landmark to a bad
+depth (<a href="0009-bundle-adjustment.html#window-breaks">module 8</a>).</p>
+
+<h2>Lab 10: the solver by hand <span class="time">15 min</span></h2>
+
+<ol class="steps">
+  <li><strong>Run</strong> the lab as it is:
+<pre><code>ros2 run twin_vo_labs lab10_schur</code></pre>
+  <p class="expected">Expected: two <code>[FAIL]</code> lines in part 1. If
+  <code>lab10_schur</code> does not exist, glass-core is missing: run
+  <code>git submodule update --init course/labs/third_party/glass-core</code> and rebuild.</p></li>
+
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab10_schur/exercise.cpp"><code>course/labs/lab10_schur/exercise.cpp</code></a>
+  and write <code>reducedCameraSystem()</code> (the equation for <var>S</var> and <var>g</var>, one
+  landmark at a time) and <code>landmarkStep()</code> (back-substitution). The blocks are described
+  in <code>exercise.hpp</code>.</li>
+
+  <li><strong>Rebuild and run</strong>:
+<pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab10_schur</code></pre>
+  <p class="expected">Part 1 compares your elimination with a dense solve and with glass-core's
+  <code>schurMarginalize</code>. Part 2 runs Gauss-Newton with your solver on KITTI frames
+  750–769, starting from the PnP poses, and compares it with GTSAM. Part 3 marginalises the first
+  pose with glass-core.</p></li>
+
+  <li><strong>Read</strong> part 2:
+<pre><code>                         cost   last pose vs truth   step |dx|
+PnP (start)           22435.5   16.0 cm   0.412 deg
+Gauss-Newton step 1    6646.9   15.6 cm   0.390 deg     6.1e+01
+Gauss-Newton step 2    4604.8   16.0 cm   0.363 deg     1.4e+01
+...
+Gauss-Newton step 8    3956.7   16.2 cm   0.359 deg     2.2e+00
+GTSAM Levenberg-M.     3949.9   16.2 cm   0.358 deg</code></pre>
+  Your first step matches GTSAM's to about 10<sup>−13</sup>, and your solve takes about 1 ms
+  against 320 ms for the dense solve. The cost falls by a factor of 5, most of it in the first
+  step. Watch what moves: the last pose's rotation error drops from 0.412° to 0.359° while its
+  translation barely changes. That is module 8's finding again, one iteration at a time.</li>
+
+  <li><strong>Read</strong> part 2b, frames 150–169. From a worse start, the same exact step
+  <em>raises</em> the cost (27&nbsp;356 to 84&nbsp;461), and the next one is no longer a number. Levenberg-Marquardt
+  on the same graph reaches 4&nbsp;893. Far from the optimum the linearisation is poor, and "for large steps
+  the second order cost prediction may be inaccurate, so there is no guarantee that the true cost will
+  actually decrease" (Triggs et al., section 4.2). Levenberg-Marquardt solves
+  (<var>H</var> + λ<var>I</var>) <var>dx</var> = <var>b</var> instead, and raises λ, which shortens the
+  step, until the cost goes down.</li>
+</ol>
+
+<h2>Exit quiz <span class="time">2 min</span></h2>
+
+<div id="exit">
+<p class="quiz-score" data-for="exit"></p>
+
+<div class="quiz" data-answer="2">
+  <p class="q">Eliminating the landmarks is cheap because</p>
+  <div class="options">
+    <button>there are fewer landmarks than poses</button>
+    <button>GTSAM caches every landmark's inverse matrix</button>
+    <button>no factor links two landmarks directly</button>
+    <button>landmarks have no uncertainty at all</button>
+  </div>
+  <p class="feedback">A stereo factor touches one pose and one landmark, so <var>H</var><sub>ll</sub>
+  is block diagonal: one 3 × 3 inverse per landmark.</p>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">A 20-pose window has 836 landmarks. After eliminating them, <var>S</var> is</p>
+  <div class="options">
+    <button>120 × 120</button>
+    <button>2&nbsp;628 × 2&nbsp;628</button>
+    <button>836 × 836</button>
+    <button>2&nbsp;508 × 2&nbsp;508</button>
+  </div>
+  <p class="feedback">6 numbers per pose, 20 poses: the landmarks no longer appear.</p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p class="q">On frames 150–169 Gauss-Newton diverged and Levenberg-Marquardt did not, because</p>
+  <div class="options">
+    <button>Gauss-Newton's step was computed wrongly</button>
+    <button>Levenberg-Marquardt uses more stereo factors</button>
+    <button>Gauss-Newton ignores the Huber kernel</button>
+    <button>Levenberg-Marquardt shortens steps that overshoot</button>
+  </div>
+  <p class="feedback">Both solve the same linearised problem exactly. Levenberg-Marquardt damps the
+  step when the linear prediction is poor; plain Gauss-Newton always takes the full step.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p class="q">Marginalising the oldest pose of the window leaves</p>
+  <div class="options">
+    <button>a smaller and sparser system than before</button>
+    <button>a dense prior on what it touched</button>
+    <button>no trace of that pose at all</button>
+    <button>a prior that is relinearised each frame</button>
+  </div>
+  <p class="feedback">The Schur complement couples every variable the pose was linked to (the
+  fill-in), at the linearisation of the moment, and that prior is never recomputed.</p>
+</div>
+</div>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Triggs, McLauchlan, Hartley &amp; Fitzgibbon, <a href="https://inria.hal.science/inria-00548290/document"><em>Bundle
+  Adjustment — A Modern Synthesis</em></a>, Vision Algorithms 2000: read section 6.1, "The Schur
+  Complement and the Reduced Bundle System", and section 4.2, "Step Control", about 15 minutes. Then
+  glass-core's <a href="https://github.com/Tim-HW/glass-core/blob/main/include/glass_core/marginalization.hpp"><code>marginalization.hpp</code></a>,
+  which is the first equation of section 6.1 in code.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "how does Levenberg-Marquardt
+  choose λ?", "when would you eliminate the poses instead of the landmarks?", "what is
+  first-estimate Jacobian (FEJ) linearisation, and which problem of marginalisation does it address?"
+</div>
+
+<p>Reference sheets for this module: <a href="../reference/factor-graphs.html">factor graphs and GTSAM</a> ·
+<a href="../reference/glossary.html">glossary</a>.</p>
+
+<nav class="course">
+  <a href="0010-ros2-own-camera.html">← Module 9: ROS 2 and your own camera</a>
+  <a href="../index.html">Course home →</a>
+</nav>
+
+</main>
+</body>
+</html>

@@ -43,4 +43,15 @@ add_lab(lab07_factor_graph)
 add_lab(lab08_bundle_adjustment)
 add_lab(lab09_ros_camera)
 
+# Lab 10 also uses glass-core (header-only parts), a git submodule. If it is missing:
+#   git submodule update --init course/labs/third_party/glass-core
+set(GLASS_CORE_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glass-core/include")
+if(EXISTS "${GLASS_CORE_INCLUDE}/glass_core/marginalization.hpp")
+  add_lab(lab10_schur)
+  target_include_directories(lab10_schur SYSTEM PRIVATE "${GLASS_CORE_INCLUDE}")
+else()
+  message(WARNING "glass-core is missing, so lab10_schur is not built. "
+                  "Run: git submodule update --init course/labs/third_party/glass-core")
+endif()
+
 ament_package()

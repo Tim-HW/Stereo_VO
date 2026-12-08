@@ -1,0 +1,3 @@
+[submodule "course/labs/third_party/glass-core"]
+	path = course/labs/third_party/glass-core
+	url = https://github.com/Tim-HW/glass-core.git

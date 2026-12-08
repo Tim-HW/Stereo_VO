@@ -28,6 +28,9 @@
   <tr><td>Marginal covariance</td><td>Uncertainty of one variable given all factors. Grows along a chain; loop closures shrink it.</td></tr>
   <tr><td>Bundle adjustment</td><td>Poses and landmarks optimised together on reprojection errors.</td></tr>
   <tr><td>Marginalisation</td><td>Remove a variable, keep its information as a prior on its neighbours.</td></tr>
+  <tr><td>Normal equations</td><td>One Gauss-Newton step: <var>H</var> <var>dx</var> = <var>b</var>, <var>H</var> = Σ <var>J</var><sup>T</sup><var>J</var>, <var>b</var> = −Σ <var>J</var><sup>T</sup><var>r</var> (whitened). Each factor fills only its variables' blocks.</td></tr>
+  <tr><td>Schur complement</td><td>Eliminate a block: <var>S</var> = <var>H</var><sub>pp</sub> − <var>H</var><sub>pl</sub> <var>H</var><sub>ll</sub><sup>−1</sup> <var>H</var><sub>lp</sub>. On the landmarks, it gives the 6<var>N</var> × 6<var>N</var> reduced camera system; on a leaving pose, the marginalisation prior.</td></tr>
+  <tr><td>Damping</td><td>Levenberg-Marquardt solves (<var>H</var> + λ<var>I</var>) <var>dx</var> = <var>b</var> and raises λ until the cost goes down; plain Gauss-Newton can overshoot and diverge.</td></tr>
 </table>
 
 <h2>GTSAM calls</h2>
