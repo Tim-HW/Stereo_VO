@@ -17,7 +17,7 @@
 <p class="kicker">Module 8 · 30 minutes</p>
 <h1>Sliding-window bundle adjustment</h1>
 <p class="subtitle">Put the 3D points into the factor graph too, optimise the last few frames
-together, and twin_vo's drift on KITTI 00 falls from 2.37 % to 0.96 %.</p>
+together, and twin_vo's drift on KITTI 00 falls from 1.70 % to 0.96 %.</p>
 
 <div class="plan">
   <span class="recall">3 min · recall</span>
@@ -126,9 +126,13 @@ adds, every frame:</p>
 
 <table>
   <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
-  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num">2.37 %</td><td class="num">25.34 m</td><td class="num">54.01 m</td></tr>
+  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num">1.70 %</td><td class="num">14.48 m</td><td class="num">23.59 m</td></tr>
   <tr><td>PnP + sliding-window BA</td><td class="num">0.96 %</td><td class="num">5.82 m</td><td class="num">9.50 m</td></tr>
 </table>
+
+<p class="expected">PnP alone runs with a 0.5 px RANSAC threshold (<code>pnp_only_ransac_px</code>), its
+best on KITTI; before bundle adjustment, PnP keeps 2 px, because there the threshold makes no
+measurable difference.</p>
 
 <h2>Lab 8: bundle adjustment by hand <span class="time">15 min</span></h2>
 

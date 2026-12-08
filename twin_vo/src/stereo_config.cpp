@@ -30,6 +30,7 @@ StereoConfig StereoConfig::load(const std::string& path) {
     c.landmark_gate_px = number("landmark_gate_px", c.landmark_gate_px);
     c.covariance_scale = number("covariance_scale", c.covariance_scale);
     c.bundle_adjustment = number("bundle_adjustment", 1.0) != 0.0;
+    c.pnp_only_ransac_px = number("pnp_only_ransac_px", c.pnp_only_ransac_px);
 
     // The background path is relative to the config file
     const std::string background = fs["trajectory_background"].empty()

@@ -6,12 +6,14 @@ namespace twin_vo {
 
 namespace {
 constexpr int kRansacIterations = 100;
-constexpr double kReprojectionError = 2.0;  // px
+constexpr double kReprojectionError = 2.0;  // px, when bundle adjustment follows
 constexpr double kConfidence = 0.999;
 }  // namespace
 
 PnpMotion::PnpMotion(const StereoConfig& config)
-    : camera_matrix_(config.cameraMatrix()), min_inliers_(config.pnp_min_inliers) {}
+    : camera_matrix_(config.cameraMatrix()),
+      min_inliers_(config.pnp_min_inliers),
+      ransac_px_(config.bundle_adjustment ? kReprojectionError : config.pnp_only_ransac_px) {}
 
 std::optional<MotionEstimate> PnpMotion::estimate(const std::vector<cv::Point3f>& prev_points_cam,
                                                   const std::vector<cv::Point2f>& curr_pixels) const {
@@ -20,7 +22,7 @@ std::optional<MotionEstimate> PnpMotion::estimate(const std::vector<cv::Point3f>
     MotionEstimate result;
     cv::Mat rvec, tvec;
     const bool ok = cv::solvePnPRansac(prev_points_cam, curr_pixels, camera_matrix_, cv::noArray(),
-                                       rvec, tvec, false, kRansacIterations, kReprojectionError,
+                                       rvec, tvec, false, kRansacIterations, ransac_px_,
                                        kConfidence, result.inliers, cv::SOLVEPNP_ITERATIVE);
     if (!ok || static_cast<int>(result.inliers.size()) < min_inliers_) return std::nullopt;
 

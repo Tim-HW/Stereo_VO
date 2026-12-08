@@ -24,6 +24,8 @@ struct StereoConfig {
     double covariance_scale = 1.0; // multiplies the reported pose covariance: bundle adjustment
                                    // alone is overconfident, see config/kitti.yaml
     bool bundle_adjustment = true; // false: PnP motion only (dead reckoning)
+    double pnp_only_ransac_px = 2.0; // PnP's RANSAC inlier threshold when bundle_adjustment is
+                                     // off (pixels). With it on, PnP always uses 2 px.
 
     // Optional map drawn behind the trajectory (absolute path, or empty)
     std::string trajectory_background;

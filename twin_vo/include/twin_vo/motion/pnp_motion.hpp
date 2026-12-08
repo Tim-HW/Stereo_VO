@@ -20,6 +20,10 @@ struct MotionEstimate {
 // The previous frame's stereo points are known in 3D, in metres; their pixels in the current
 // image fix where the current camera must be. RANSAC rejects wrong tracks, then
 // Levenberg-Marquardt refines the pose on the inliers.
+//
+// The inlier threshold is 2 px when bundle adjustment follows: there it makes no measurable
+// difference (KITTI 00 and 08, 0.5 to 4 px). Without bundle adjustment the PnP pose is the
+// output, and a tighter threshold (pnp_only_ransac_px) drifts much less.
 class PnpMotion {
 public:
     explicit PnpMotion(const StereoConfig& config);
@@ -31,6 +35,7 @@ public:
 private:
     cv::Mat camera_matrix_;
     int min_inliers_;
+    double ransac_px_;  // RANSAC inlier threshold
 };
 
 }  // namespace twin_vo

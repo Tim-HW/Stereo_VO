@@ -107,6 +107,6 @@ int main() {
                     rpeRmse(truth, est, 50), drift(est));
     }
     lab::check(drift(ba) < drift(pnp), "bundle adjustment lowers the drift");
-    std::printf("\n  Bundle adjustment nearly halves the drift: why does the RPE hardly change?\n");
+    std::printf("\n  Bundle adjustment cuts the drift by a third: why does the RPE hardly change?\n");
     return lab::finish();
 }

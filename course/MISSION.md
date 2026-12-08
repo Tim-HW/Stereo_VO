@@ -8,8 +8,8 @@ evaluating a working stereo VO themselves, using the real twin_vo code on KITTI.
 ## Success looks like
 - A student can explain and implement each stage: FAST features, KLT optical flow, stereo
   depth, PnP + RANSAC, factor-graph bundle adjustment (GTSAM)
-- A student can run twin_vo on KITTI, measure it (ATE, RPE, KITTI drift) and explain why bundle
-  adjustment halves the drift
+- A student can run twin_vo on KITTI, measure it (ATE, RPE, KITTI drift) and explain what bundle
+  adjustment does to the drift
 - A student can adapt it to their own calibrated stereo camera through ROS 2
 - A student can open the solver: write a Gauss-Newton step of bundle adjustment with the Schur
   complement, and say why real solvers damp their steps

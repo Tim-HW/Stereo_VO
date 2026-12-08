@@ -192,6 +192,7 @@ pnp_min_inliers: 30
 max_stereo_factors: 150         # stereo observations added per frame (bounds the smoother's cost)
 landmark_gate_px: 5.0           # retire a landmark that projects farther than this from a new sighting
 covariance_scale: 50.0          # multiplies the reported pose covariance (1 = raw bundle adjustment)
+pnp_only_ransac_px: 0.5         # PnP's RANSAC threshold without bundle adjustment (with it: 2 px)
 
 trajectory_background: "osm_kitti00.yaml"   # map behind the trajectory window
 ```
@@ -246,11 +247,13 @@ twin_vo/
 ```
 
 To see what bundle adjustment adds, run `kitti_runner` with `--no-ba` (or set
-`bundle_adjustment: 0`): poses then come from PnP alone. On sequence 00:
+`bundle_adjustment: 0`): poses then come from PnP alone, with its own RANSAC threshold
+(`pnp_only_ransac_px`, 0.5 px in `kitti.yaml`; with bundle adjustment PnP uses 2 px, and the
+threshold makes no measurable difference there). On sequence 00:
 
 | | KITTI drift | ATE RMSE | End-point error |
 |---|---|---|---|
-| PnP only (`--no-ba`) | 2.37 %, 0.94 deg/100 m | 25.3 m | 54.0 m |
+| PnP only (`--no-ba`) | 1.70 %, 0.64 deg/100 m | 14.5 m | 23.6 m |
 | PnP + bundle adjustment | **0.96 %**, 0.39 deg/100 m | **5.8 m** | **9.5 m** |
 
 `twin_vo_core` does not depend on ROS. To use it in another program:

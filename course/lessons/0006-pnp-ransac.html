@@ -119,11 +119,11 @@ Odometry, Part II</em></a>, Table 1.</span> Lower the inlier ratio below and wat
 
 <h2>twin_vo's motion step <span class="time">3 min</span></h2>
 
-<p><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/motion/pnp_motion.cpp#L22-L47"><code>PnpMotion::estimate()</code></a>
+<p><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/motion/pnp_motion.cpp#L24-L49"><code>PnpMotion::estimate()</code></a>
 does exactly this with OpenCV, then inverts the result:</p>
 
 <pre><code>cv::solvePnPRansac(prev_points_cam, curr_pixels, camera_matrix_, cv::noArray(), rvec, tvec, false,
-                   kRansacIterations, kReprojectionError, kConfidence, result.inliers, ...);  <span class="c">// 100, 2 px, 0.999</span>
+                   kRansacIterations, ransac_px_, kConfidence, result.inliers, ...);  <span class="c">// 100, 2 px (0.5 px without BA), 0.999</span>
 cv::solvePnPRefineLM(obj, img, camera_matrix_, cv::noArray(), rvec, tvec);                <span class="c">// on the inliers</span>
 ...
 result.T_prev_curr = T_curr_prev.inverse();</code></pre>
@@ -155,7 +155,7 @@ previous motion: a <em>constant-velocity</em> guess.</p>
   front-end over KITTI 00 frames 0–499: about 7 m end-point error after 359 m, 2.1 %.</p></li>
 
   <li><strong>Think</strong>: that is a complete stereo VO, with no bundle adjustment. Where does
-  the remaining 2 % come from? Module 6 measures it properly; module 8 halves it.</li>
+  the remaining 2 % come from? Module 6 measures it properly; module 8 brings it under 1 %.</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>

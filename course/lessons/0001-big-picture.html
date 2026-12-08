@@ -133,8 +133,8 @@ trajectory just looks mirrored or bent. The full rules are on the
 and the next motion is applied <em>on top</em> of the wrong pose. Errors are never removed, only
 accumulated: this is <strong>drift</strong>.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
 &amp; Fraundorfer, section "Reducing the drift". They cite a 10 km experiment where windowed
-bundle adjustment cut the final position error by a factor of 2 to 5. twin_vo halves it, as you
-will see in module 8.</span></p>
+bundle adjustment cut the final position error by a factor of 2 to 5. On sequence 00, twin_vo's
+falls by a factor of 2.5, as you will see in module 8.</span></p>
 
 <p>Heading errors are the worst kind: a wrong heading turns every later metre in the wrong
 direction, so position error grows faster than distance. Try it:</p>

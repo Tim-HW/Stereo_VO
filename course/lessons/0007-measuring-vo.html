@@ -44,7 +44,8 @@ measures, what it hides, and which one to quote.</p>
     <button>A point near the centre of the image</button>
   </div>
   <p class="feedback">A point whose error under the hypothesis (for PnP, its reprojection error) is
-  below the threshold, 2 px in twin_vo (<a href="0006-pnp-ransac.html">module 5</a>).</p>
+  below the threshold, 2 px in twin_vo, or 0.5 px when it runs without bundle adjustment
+  (<a href="0006-pnp-ransac.html">module 5</a>).</p>
 </div>
 
 <div class="quiz" data-answer="2">
@@ -133,9 +134,9 @@ with the same step error and very different drift.</p>
 
   <li><strong>Read</strong> the table. You should see something like:
 <pre><code>                               ATE   RPE 1 frame  RPE 50 frames  KITTI drift
-PnP only (--no-ba)         12.80 m       0.022 m        0.578 m       2.25 %
+PnP only (--no-ba)         10.76 m       0.022 m        0.580 m       1.80 %
 PnP + bundle adjustment     9.05 m       0.022 m        0.561 m       1.24 %</code></pre>
-  Bundle adjustment cuts the drift by 45 %, yet the 1-frame RPE does not move and the 50-frame
+  Bundle adjustment cuts the drift by 31 %, yet the 1-frame RPE does not move and the 50-frame
   RPE barely does. Write down a guess why; module 8 answers it.</li>
 </ol>
 

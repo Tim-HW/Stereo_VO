@@ -25,7 +25,7 @@
   <tr><td>Many points</td><td>EPnP, linear in the number of points; then refine the reprojection error with Levenberg-Marquardt.</td></tr>
   <tr><td>Direction</td><td>(<var>R</var>, <var>t</var>) = <var>T</var><sub>curr_prev</sub>. Motion: <var>T</var><sub>prev_curr</sub> = <var>T</var><sub>curr_prev</sub><sup>−1</sup>.</td></tr>
   <tr><td>Scale</td><td>Metric, because the points come from stereo.</td></tr>
-  <tr><td>twin_vo</td><td><code>solvePnPRansac</code>: 100 iterations, 2 px, confidence 0.999; refine on inliers; at least 30 inliers, else constant velocity.</td></tr>
+  <tr><td>twin_vo</td><td><code>solvePnPRansac</code>: 100 iterations, 2 px (0.5 px without bundle adjustment: <code>pnp_only_ransac_px</code>), confidence 0.999; refine on inliers; at least 30 inliers, else constant velocity.</td></tr>
 </table>
 
 <h2>RANSAC <span class="time">module 5</span></h2>
@@ -57,7 +57,7 @@
 <h3>twin_vo on KITTI 00 (all 4 541 frames)</h3>
 <table>
   <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
-  <tr><td>PnP only</td><td class="num">2.37 %</td><td class="num">25.34 m</td><td class="num">54.01 m</td></tr>
+  <tr><td>PnP only</td><td class="num">1.70 %</td><td class="num">14.48 m</td><td class="num">23.59 m</td></tr>
   <tr><td>PnP + sliding-window BA</td><td class="num">0.96 %</td><td class="num">5.82 m</td><td class="num">9.50 m</td></tr>
 </table>
 
