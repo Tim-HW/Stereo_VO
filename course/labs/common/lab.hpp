@@ -20,6 +20,17 @@ inline bool check(bool ok, const std::string& what, const std::string& detail = 
     return ok;
 }
 
+// A number the course quotes. Prints nothing: when $LAB_RESULTS names a file, appends "key value"
+// to it, and CI compares it with course/tools/results.json so the lessons never go stale.
+inline void record(const std::string& key, double value) {
+    if (const char* path = std::getenv("LAB_RESULTS")) {
+        if (FILE* f = std::fopen(path, "a")) {
+            std::fprintf(f, "%s %.9g\n", key.c_str(), value);
+            std::fclose(f);
+        }
+    }
+}
+
 inline void section(const std::string& title) { std::printf("\n%s\n", title.c_str()); }
 
 // Summary line and exit code: 0 when every check passed

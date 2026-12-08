@@ -99,11 +99,11 @@ int main() {
     for (size_t k = 0; k <= n; ++k) truth.push_back(poses[k].translation());
     draw(truth, cv::Scalar(0, 150, 0));
 
-    struct Case { const char* name; double yaw_deg; double scale; cv::Scalar colour; };
+    struct Case { const char* name; const char* key; double yaw_deg; double scale; cv::Scalar colour; };
     const Case cases[] = {
-        {"yaw 0.01 deg", 0.01, 1.0, cv::Scalar(0, 140, 255)},
-        {"yaw 0.05 deg", 0.05, 1.0, cv::Scalar(0, 0, 230)},
-        {"scale +1 %", 0.0, 1.01, cv::Scalar(200, 0, 160)},
+        {"yaw 0.01 deg", "yaw001", 0.01, 1.0, cv::Scalar(0, 140, 255)},
+        {"yaw 0.05 deg", "yaw005", 0.05, 1.0, cv::Scalar(0, 0, 230)},
+        {"scale +1 %", "scale1", 0.0, 1.01, cv::Scalar(200, 0, 160)},
     };
     double previous_error = 0.0;
     for (const Case& c : cases) {
@@ -119,6 +119,7 @@ int main() {
         const double err = (T_est.translation() - poses[n].translation()).norm();
         const double heading = degrees(gtsam::Rot3::Logmap(poses[n].rotation().between(T_est.rotation())).norm());
         std::printf("  %-28s %14.1f m %16.1f deg\n", c.name, err, heading);
+        lab::record(std::string("lab00.") + c.key + ".end_m", err);
         draw(path, c.colour);
         if (c.scale == 1.0) {
             lab::check(err > previous_error, std::string(c.name) + ": a bigger error per frame drifts more");

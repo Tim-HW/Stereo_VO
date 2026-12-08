@@ -110,6 +110,11 @@ int main() {
     std::printf("  %zu features: both matched %d, block matching only %d, KLT only %d, not unique %d\n",
                 features.size(), both, ours_only, klt_only, rejected_count);
     std::snprintf(buf, sizeof(buf), "%d of %d within 1 px of twin_vo's disparity", agree, both);
+    lab::record("lab04.both", both);
+    lab::record("lab04.agree_pct", 100.0 * agree / both);
+    lab::record("lab04.bm_only", ours_only);
+    lab::record("lab04.klt_only", klt_only);
+    lab::record("lab04.not_unique", rejected_count);
     lab::check(both > 300 && agree > 0.8 * both, "most of your disparities agree with twin_vo's", buf);
     return lab::finish();
 }

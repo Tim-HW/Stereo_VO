@@ -14,7 +14,9 @@
 #include <gtsam/geometry/StereoCamera.h>
 #include <gtsam/inference/Symbol.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <random>
 
 using gtsam::symbol_shorthand::X;
@@ -52,7 +54,8 @@ int main() {
     }
     const int n = 20;
     double sum_pnp = 0, sum_ba = 0, rot_pnp = 0, rot_ba = 0;
-    int windows = 0;
+    int windows = 0, rot_better = 0;
+    size_t fewest = SIZE_MAX, most = 0;
     auto degrees = [](const gtsam::Rot3& a, const gtsam::Rot3& b) {
         return gtsam::Rot3::Logmap(a.between(b)).norm() * 180 / M_PI;
     };
@@ -74,7 +77,17 @@ int main() {
         rot_pnp += r_pnp;
         rot_ba += r_ba;
         ++windows;
+        rot_better += r_ba < r_pnp;
+        fewest = std::min(fewest, landmarks);
+        most = std::max(most, landmarks);
     }
+    lab::record("lab08.landmarks_min", fewest);
+    lab::record("lab08.landmarks_max", most);
+    lab::record("lab08.pnp.cm", 100 * sum_pnp / windows);
+    lab::record("lab08.ba.cm", 100 * sum_ba / windows);
+    lab::record("lab08.pnp.deg", rot_pnp / windows);
+    lab::record("lab08.ba.deg", rot_ba / windows);
+    lab::record("lab08.rot_better_windows", rot_better);
     std::snprintf(buf, sizeof(buf), "mean %.1f cm / %.3f deg with PnP, %.1f cm / %.3f deg after BA",
                   100 * sum_pnp / windows, rot_pnp / windows, 100 * sum_ba / windows, rot_ba / windows);
     lab::check(rot_ba < 0.95 * rot_pnp && sum_ba < 1.1 * sum_pnp,

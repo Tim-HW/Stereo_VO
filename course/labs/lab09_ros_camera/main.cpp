@@ -68,8 +68,13 @@ int main() {
     lab::check(moving > 0 && forward > 0.95 * moving, "the car drives forward along its own x axis", buf);
     std::snprintf(buf, sizeof(buf), "largest |z| %.1f m over %.0f m driven (the road climbs gently)", max_height,
                   driven);
+    lab::record("lab09.max_height_m", max_height);
+    lab::record("lab09.driven_m", driven);
     lab::check(max_height < 0.03 * driven, "z is up: the height changes little compared with the distance", buf);
     const gtsam::Pose3 end = toBodyFrame(gt[1000], T_body_cam);
+    lab::record("lab09.end_x_m", end.x());
+    lab::record("lab09.end_y_m", end.y());
+    lab::record("lab09.end_yaw_deg", end.rotation().yaw() * 180 / M_PI);
     std::printf("  After 1000 frames: x %.1f m, y %.1f m, yaw %.1f deg (REP 103: counter-clockwise positive)\n",
                 end.x(), end.y(), end.rotation().yaw() * 180 / M_PI);
     return lab::finish();

@@ -162,7 +162,7 @@ answer is exact, then compare them with twin_vo's own stereo matcher on a real i
 <pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab01_stereo_depth</code></pre>
   <p class="expected">Part 1 projects 1000 random points into both cameras and checks you get
   them back. Part 2 runs twin_vo's <code>FeatureTracker</code> and <code>StereoMatcher</code> on
-  frame 0 of sequence 00: about 495 of 700 features get a depth, and yours must agree with
+  frame 0 of sequence 00: <!--r lab01.depth_features-->495<!--/r--> of 700 features get a depth, and yours must agree with
   twin_vo's to within 10<sup>−5</sup>.</p></li>
 
   <li><strong>Look</strong> at <code>lab01_depth.png</code> and at the table printed in part 3.

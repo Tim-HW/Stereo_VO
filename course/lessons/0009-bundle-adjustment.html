@@ -186,11 +186,11 @@ about.</p>
   <li><strong>Rebuild and run</strong>:
 <pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab08_bundle_adjustment</code></pre>
   <p class="expected">Part 2 runs twin_vo's front-end over 12 windows of 20 KITTI frames
-  (about 600 to 1 050 landmarks each) and compares the last pose of each window with the ground truth,
+  (between <!--r lab08.landmarks_min:0s-->594<!--/r--> and <!--r lab08.landmarks_max:0s-->1&nbsp;049<!--/r--> landmarks each) and compares the last pose of each window with the ground truth,
   before and after your bundle adjustment.</p></li>
 
-  <li><strong>Read</strong> the table. The translation error barely moves (about 27 cm both ways),
-  but the rotation error drops in 10 of 12 windows, by 13 % on average (0.39° → 0.34°). That is
+  <li><strong>Read</strong> the table. The translation error barely moves (<!--r lab08.pnp.cm:0-->27<!--/r--> cm before, <!--r lab08.ba.cm:0-->27<!--/r--> cm after),
+  but the rotation error drops in <!--r lab08.rot_better_windows-->10<!--/r--> of 12 windows, by <!--r lab08.rot_cut_pct-->13<!--/r--> % on average (<!--r lab08.pnp.deg:2-->0.39<!--/r-->° → <!--r lab08.ba.deg:2-->0.34<!--/r-->°). That is
   the slow turn of <a href="#where-it-does-not-help">the previous section</a>, caught within 20
   frames, and the answer to module 6's puzzle: BA leaves each step about as accurate as PnP made
   it; what it removes is the heading error that bends the whole path over a kilometre.</li>

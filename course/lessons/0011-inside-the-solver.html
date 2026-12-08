@@ -164,20 +164,20 @@ depth (<a href="0009-bundle-adjustment.html#window-breaks">module 8</a>).</p>
 
   <li><strong>Read</strong> part 2:
 <pre><code>                         cost   last pose vs truth   step |dx|
-PnP (start)           22435.5   16.0 cm   0.412 deg
-Gauss-Newton step 1    6646.9   15.6 cm   0.390 deg     6.1e+01
-Gauss-Newton step 2    4604.8   16.0 cm   0.363 deg     1.4e+01
+PnP (start)           <!--r lab10.w750.pnp.cost-->22435.5<!--/r-->   <!--r lab10.w750.pnp.cm-->16.0<!--/r--> cm   <!--r lab10.w750.pnp.deg-->0.412<!--/r--> deg
+Gauss-Newton step 1    <!--r lab10.w750.gn1.cost-->6646.9<!--/r-->   <!--r lab10.w750.gn1.cm-->15.6<!--/r--> cm   <!--r lab10.w750.gn1.deg-->0.390<!--/r--> deg     <!--r lab10.w750.gn1.step:1e-->6.1e+01<!--/r-->
+Gauss-Newton step 2    <!--r lab10.w750.gn2.cost-->4604.8<!--/r-->   <!--r lab10.w750.gn2.cm-->16.0<!--/r--> cm   <!--r lab10.w750.gn2.deg-->0.363<!--/r--> deg     <!--r lab10.w750.gn2.step:1e-->1.4e+01<!--/r-->
 ...
-Gauss-Newton step 8    3956.7   16.2 cm   0.359 deg     2.2e+00
-GTSAM Levenberg-M.     3949.9   16.2 cm   0.358 deg</code></pre>
+Gauss-Newton step 8    <!--r lab10.w750.gn8.cost-->3956.7<!--/r-->   <!--r lab10.w750.gn8.cm-->16.2<!--/r--> cm   <!--r lab10.w750.gn8.deg-->0.359<!--/r--> deg     <!--r lab10.w750.gn8.step:1e-->2.2e+00<!--/r-->
+GTSAM Levenberg-M.     <!--r lab10.w750.lm.cost-->3949.9<!--/r-->   <!--r lab10.w750.lm.cm-->16.2<!--/r--> cm   <!--r lab10.w750.lm.deg-->0.358<!--/r--> deg</code></pre>
   Your first step matches GTSAM's to about 10<sup>−13</sup>, and your solve takes about 1 ms
-  against 320 ms for the dense solve. The cost falls by a factor of 5, most of it in the first
-  step. Watch what moves: the last pose's rotation error drops from 0.412° to 0.359° while its
+  against 320 ms for the dense solve. The cost falls by a factor of <!--r lab10.cost_factor-->6<!--/r-->, most of it in the first
+  step. Watch what moves: the last pose's rotation error drops from <!--r lab10.w750.pnp.deg-->0.412<!--/r-->° to <!--r lab10.w750.gn8.deg-->0.359<!--/r-->° while its
   translation barely changes. That is module 8's finding again, one iteration at a time.</li>
 
   <li><strong>Read</strong> part 2b, frames 150–169. From a worse start, the same exact step
-  <em>raises</em> the cost (27&nbsp;356 to 84&nbsp;461), and the next one is no longer a number. Levenberg-Marquardt
-  on the same graph reaches 4&nbsp;893. Far from the optimum the linearisation is poor, and "for large steps
+  <em>raises</em> the cost (<!--r lab10.w150.pnp.cost:0s-->27&nbsp;356<!--/r--> to <!--r lab10.w150.gn1.cost:0s-->84&nbsp;461<!--/r-->), and the next one is no longer a number. Levenberg-Marquardt
+  on the same graph reaches <!--r lab10.w150.lm.cost:0s-->4&nbsp;893<!--/r-->. Far from the optimum the linearisation is poor, and "for large steps
   the second order cost prediction may be inaccurate, so there is no guarantee that the true cost will
   actually decrease" (Triggs et al., section 4.2). Levenberg-Marquardt solves
   (<var>H</var> + λ<var>I</var>) <var>dx</var> = <var>b</var> instead, and raises λ, which shortens the
@@ -185,11 +185,11 @@ GTSAM Levenberg-M.     3949.9   16.2 cm   0.358 deg</code></pre>
 
   <li><strong>Read</strong> part 4, frames 750 → 751. OpenCV's PnP gives one pose; glass-core's
   Gauss-Newton, started from "the camera did not move", minimises the same reprojection error on
-  the same 210 inliers:
+  the same <!--r lab10.pnp.inliers-->210<!--/r--> inliers:
 <pre><code>[PASS] glass-core, started from no motion, lands on OpenCV's pose
-210 inliers, 5 iterations: 5.1e-13 m and 5.1e-14 rad apart
-reprojection RMSE: OpenCV 0.397448 px, glass-core 0.397448 px
-vs ground truth: OpenCV 1.98 cm 0.0397 deg, glass-core 1.98 cm 0.0397 deg</code></pre>
+<!--r lab10.pnp.inliers-->210<!--/r--> inliers, <!--r lab10.pnp.iterations-->5<!--/r--> iterations: 5.1e-13 m and 5.1e-14 rad apart
+reprojection RMSE: OpenCV <!--r lab10.pnp.rmse_px-->0.397448<!--/r--> px, glass-core <!--r lab10.pnp.rmse_px-->0.397448<!--/r--> px
+vs ground truth: OpenCV <!--r lab10.pnp.cm-->1.98<!--/r--> cm <!--r lab10.pnp.deg-->0.0397<!--/r--> deg, glass-core <!--r lab10.pnp.cm-->1.98<!--/r--> cm <!--r lab10.pnp.deg-->0.0397<!--/r--> deg</code></pre>
   Two solvers with different steps and different starting points find the same pose, with the same
   error. The minimum belongs to the cost, not to the solver. That is why part 2's window does better
   than PnP: its cost holds each landmark seen from up to 20 frames, not the solver's cleverness

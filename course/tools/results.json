@@ -1,5 +1,5 @@
 {
-  "_about": "Measured results quoted in the course and the README. Edit here, then run python3 course/tools/check_course.py --fix. Values are strings so they keep their digits.",
+  "_about": "Measured results quoted in the course and the README. Edit here, then run python3 course/tools/check_course.py --fix. Values are strings so they keep their digits. The labNN entries are recorded by the labs themselves (lab::record) and CI checks them within 1 %.",
   "kitti00": {
     "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml; length from the ground truth",
     "length_m": "3724.2",
@@ -50,6 +50,124 @@
         "200": "1.727",
         "800": "9.598"
       }
+    }
+  },
+  "lab00": {
+    "yaw001": {
+      "end_m": "34.6"
+    },
+    "yaw005": {
+      "end_m": "182.0"
+    },
+    "scale1": {
+      "end_m": "3.8"
+    }
+  },
+  "lab01": {
+    "depth_features": "495"
+  },
+  "lab02": {
+    "corners": "18964",
+    "cells_spread_pct": "91.7",
+    "cells_strongest_pct": "62.5"
+  },
+  "lab03": {
+    "median_px": "0.013",
+    "round_trip_bad": "11"
+  },
+  "lab04": {
+    "both": "423",
+    "agree_pct": "88.2",
+    "bm_only": "118",
+    "klt_only": "72",
+    "not_unique": "149"
+  },
+  "lab05": {
+    "end_m": "7.4",
+    "driven_m": "359",
+    "end_pct": "2.07"
+  },
+  "lab07": {
+    "odometry_m": "1.45",
+    "loops_m": "0.15",
+    "outlier_gauss_m": "7.92",
+    "outlier_huber_m": "0.30"
+  },
+  "lab08": {
+    "landmarks_min": "594",
+    "landmarks_max": "1049",
+    "pnp": {
+      "cm": "26.6",
+      "deg": "0.388"
+    },
+    "ba": {
+      "cm": "27.0",
+      "deg": "0.338"
+    },
+    "rot_better_windows": "10"
+  },
+  "lab09": {
+    "max_height_m": "10.8",
+    "driven_m": "714.7",
+    "end_x_m": "330.1",
+    "end_y_m": "184.8",
+    "end_yaw_deg": "-175.6"
+  },
+  "lab10": {
+    "w750": {
+      "pnp": {
+        "cost": "22435.5",
+        "cm": "16.0",
+        "deg": "0.412"
+      },
+      "gn1": {
+        "cost": "6646.9",
+        "cm": "15.6",
+        "deg": "0.390",
+        "step": "6.1e+01"
+      },
+      "gn2": {
+        "cost": "4604.8",
+        "cm": "16.0",
+        "deg": "0.363",
+        "step": "1.4e+01"
+      },
+      "gn8": {
+        "cost": "3956.7",
+        "cm": "16.2",
+        "deg": "0.359",
+        "step": "2.2e+00"
+      },
+      "lm": {
+        "cost": "3949.9",
+        "cm": "16.2",
+        "deg": "0.358"
+      }
+    },
+    "w150": {
+      "pnp": {
+        "cost": "27356.3",
+        "cm": "40.9",
+        "deg": "0.201"
+      },
+      "gn1": {
+        "cost": "84460.6",
+        "cm": "38.9",
+        "deg": "0.165",
+        "step": "2.8e+02"
+      },
+      "lm": {
+        "cost": "4893.1",
+        "cm": "38.3",
+        "deg": "0.165"
+      }
+    },
+    "pnp": {
+      "inliers": "210",
+      "iterations": "5",
+      "rmse_px": "0.397448",
+      "cm": "1.98",
+      "deg": "0.0397"
     }
   }
 }

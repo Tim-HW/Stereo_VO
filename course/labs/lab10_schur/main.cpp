@@ -158,16 +158,21 @@ WindowRun runWindow(const twin_vo::StereoConfig& camera, const std::vector<gtsam
                 6 * n);
 
     const gtsam::Pose3 truth = gt[start].between(gt[start + n - 1]);
-    auto report = [&](const char* name, const gtsam::Values& v, double step, double ms) {
+    const std::string tag = "lab10.w" + std::to_string(start) + ".";
+    auto report = [&](const char* name, const std::string& key, const gtsam::Values& v, double step, double ms) {
         const gtsam::Pose3 last = v.at<gtsam::Pose3>(X(n - 1));
         const double cm = 100 * (last.translation() - truth.translation()).norm();
         const double deg = gtsam::Rot3::Logmap(last.rotation().between(truth.rotation())).norm() * 180 / M_PI;
         std::printf("  %-21s %9.1f %8.1f cm %7.3f deg", name, graph.error(v), cm, deg);
+        lab::record(tag + key + ".cost", graph.error(v));
+        lab::record(tag + key + ".cm", cm);
+        lab::record(tag + key + ".deg", deg);
+        if (step >= 0) lab::record(tag + key + ".step", step);
         if (step >= 0) std::printf(" %10.1e %6.1f ms", step, ms);
         std::printf("\n");
     };
     std::printf("  %-21s %9s %22s %10s %9s\n", "", "cost", "last pose vs truth", "step |dx|", "solve");
-    report("PnP (start)", values, -1, -1);
+    report("PnP (start)", "pnp", values, -1, -1);
 
     WindowRun run;
     gtsam::Values gn = values;
@@ -189,10 +194,10 @@ WindowRun runWindow(const twin_vo::StereoConfig& camera, const std::vector<gtsam
             std::printf("  %-21s diverged: the cost is no longer a number\n", name);
             break;
         }
-        report(name, gn, delta.vector().norm(), ms);
+        report(name, "gn" + std::to_string(iteration), gn, delta.vector().norm(), ms);
     }
     const gtsam::Values lm = gtsam::LevenbergMarquardtOptimizer(graph, values).optimize();
-    report("GTSAM Levenberg-M.", lm, -1, -1);
+    report("GTSAM Levenberg-M.", "lm", lm, -1, -1);
     run.gauss_newton_cost = graph.error(gn);
     run.levenberg_cost = graph.error(lm);
     return run;
@@ -364,6 +369,9 @@ int main() {
     const double dt = (glass.translation() - opencv.translation()).norm();
     const double dr = (glass.so3().inverse() * opencv.so3()).log().norm();
     lab::check(result.valid && dt < 1e-5 && dr < 1e-6, "glass-core, started from no motion, lands on OpenCV's pose");
+    lab::record("lab10.pnp.inliers", inliers.size());
+    lab::record("lab10.pnp.iterations", result.iterations);
+    lab::record("lab10.pnp.rmse_px", rmse(opencv));
     std::printf("  %zu inliers, %d iterations: %.1e m and %.1e rad apart\n", inliers.size(), result.iterations, dt, dr);
     std::printf("  reprojection RMSE: OpenCV %.6f px, glass-core %.6f px\n", rmse(opencv), rmse(glass));
 
@@ -377,6 +385,8 @@ int main() {
     };
     const auto [cv_cm, cv_deg] = error(opencv);
     const auto [gc_cm, gc_deg] = error(glass);
+    lab::record("lab10.pnp.cm", cv_cm);
+    lab::record("lab10.pnp.deg", cv_deg);
     std::printf("  vs ground truth: OpenCV %.2f cm %.4f deg, glass-core %.2f cm %.4f deg\n"
                 "  The minimum belongs to the cost, not to the solver. To beat PnP, a solver needs a cost with\n"
                 "  more information in it: Part 2's window, where a landmark is seen by up to 20 frames.\n",

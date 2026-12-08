@@ -62,4 +62,7 @@ jobs:
       - name: Run every lab
         run: |
           source install/setup.bash
-          course/tools/run_labs.sh
+          LAB_RESULTS=$PWD/lab_results.txt course/tools/run_labs.sh
+
+      - name: The numbers the lessons quote are the numbers the labs print
+        run: python3 course/tools/check_course.py --lab-results lab_results.txt

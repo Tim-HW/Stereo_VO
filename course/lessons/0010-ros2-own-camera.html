@@ -167,10 +167,10 @@ SLAM's territory.</p>
   <p class="expected">Part 1 reads KITTI's calibration (it must match <code>config/kitti.yaml</code>:
   baseline 0.537 m) and a small indoor rig's. Part 2 converts 1 000 ground-truth poses into the
   body frame: the car must drive along its own +<var>x</var>, and its height must stay small
-  compared with the distance (KITTI 00 climbs about 11 m over 715 m).</p></li>
+  compared with the distance (KITTI 00 climbs about <!--r lab09.max_height_m:0-->11<!--/r--> m over <!--r lab09.driven_m:0-->715<!--/r--> m).</p></li>
 
-  <li><strong>Read</strong> the last line: after 1 000 frames the car is at <var>x</var> 330 m,
-  <var>y</var> 185 m in the <code>odom</code> frame, facing almost backwards (yaw −176°). Is it to
+  <li><strong>Read</strong> the last line: after 1 000 frames the car is at <var>x</var> <!--r lab09.end_x_m:0-->330<!--/r--> m,
+  <var>y</var> <!--r lab09.end_y_m:0-->185<!--/r--> m in the <code>odom</code> frame, facing almost backwards (yaw <!--r lab09.end_yaw_deg:0s-->−176<!--/r-->°). Is it to
   the left or the right of its starting direction?</li>
 </ol>
 

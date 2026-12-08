@@ -86,6 +86,7 @@ int main() {
     }
     std::snprintf(buf, sizeof(buf), "%d of %zu features have depth; worst difference %.1e (relative)", matched,
                   features.size(), worst);
+    lab::record("lab01.depth_features", matched);
     lab::check(matched > 100 && worst < 1e-5, "your back-projection agrees with twin_vo's StereoMatcher", buf);
     cv::putText(view, "depth: red = near, blue = 40 m and farther", {10, 25}, cv::FONT_HERSHEY_SIMPLEX, 0.7,
                 cv::Scalar(255, 255, 255), 2);

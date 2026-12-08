@@ -3,11 +3,16 @@
 
     python3 course/tools/check_course.py          # check, exit 1 on any problem
     python3 course/tools/check_course.py --fix    # also rewrite the quoted results
+    python3 course/tools/check_course.py --lab-results FILE   # also compare what the labs printed
 
 What it checks:
-  * Results. A number quoted from a run is marked <!--r key-->0.96<!--/r--> (or key:1 for one
-    decimal) and must equal course/tools/results.json. After a new measurement, edit the JSON
-    and run --fix: every page and the README follow.
+  * Results. A number quoted from a run is marked <!--r key-->0.96<!--/r--> and must equal
+    course/tools/results.json. key:1 shows one decimal, key:1e scientific notation, key:0s
+    typographic (1&nbsp;049, a real minus sign). After a new measurement, edit the JSON and run
+    --fix: every page and the README follow.
+  * Lab results. Each lab records the numbers its lesson quotes (lab::record, when $LAB_RESULTS
+    names a file); --lab-results compares them with results.json, within 1 %. CI runs it, so a
+    change to twin_vo that moves a lab's output fails until the lessons are updated.
   * Links. Relative links in the pages must reach a file inside course/ (and an id, if they
     name one). Links to this repository's sources must name a file that exists.
   * Line anchors. A source link with #L10-L20 carries data-first="..." (and data-last="..."
@@ -27,7 +32,7 @@ COURSE = Path(__file__).resolve().parent.parent
 REPO = COURSE.parent
 RESULTS = COURSE / "tools" / "results.json"
 SOURCE_URL = re.compile(r"^https://github\.com/Tim-HW/Stereo_VO/(?:blob|tree)/main/([^#?]*)(?:#L(\d+)(?:-L(\d+))?)?$")
-MARK = re.compile(r"<!--r ([\w.]+)(?::(\d))?-->(.*?)<!--/r-->")
+MARK = re.compile(r"<!--r ([\w.]+)(?::(\d)?([se])?)?-->(.*?)<!--/r-->")
 OLD_NAME = "twin_VO"
 
 problems = []
@@ -62,34 +67,61 @@ def load_results():
         "kitti00.tuning_share_pct": (100 * (k("pnp_2px.drift_pct") - k("pnp.drift_pct"))
                                      / (k("pnp_2px.drift_pct") - k("ba.drift_pct")), 0),
     }
+    num = lambda key: float(get(key))
+    derived["lab08.rot_cut_pct"] = (100 * (1 - num("lab08.ba.deg") / num("lab08.pnp.deg")), 0)
+    derived["lab10.cost_factor"] = (num("lab10.w750.pnp.cost") / num("lab10.w750.gn8.cost"), 0)
     for h in data["lab06"]["horizon"]["pnp"]:  # BA / PnP over each horizon, and BA's gain
         ratio = lab(f"horizon.ba.{h}") / lab(f"horizon.pnp.{h}")
         derived[f"lab06.horizon.ratio.{h}"] = (ratio, 2)
         derived[f"lab06.horizon.gain_pct.{h}"] = (100 * (1 - ratio), 0)
 
-    def value(key, decimals):
+    def value(key, decimals, style=None):
         if key in derived:
             v, d = derived[key]
-            return f"{v:.{decimals if decimals is not None else d}f}"
-        text = get(key)
-        return text if decimals is None else f"{float(text):.{decimals}f}"
+            decimals = d if decimals is None else decimals
+        else:
+            text = get(key)
+            if decimals is None and style is None:
+                return text
+            v = float(text)
+            decimals = decimals if decimals is not None else len(text.partition(".")[2])
+        if style == "e":
+            return f"{v:.{decimals}e}"
+        if style == "s":  # 18&nbsp;964, and a minus sign rather than a hyphen
+            return f"{v:,.{decimals}f}".replace(",", "&nbsp;").replace("-", "\u2212")
+        return f"{v:.{decimals}f}"
 
+    def labs():  # every key recorded by a lab, flattened
+        out = {}
+
+        def walk(node, prefix):
+            for k, v in node.items():
+                if k.startswith("_"):
+                    continue
+                if isinstance(v, dict):
+                    walk(v, prefix + k + ".")
+                else:
+                    out[prefix + k] = v
+        walk({k: v for k, v in data.items() if re.fullmatch(r"lab\d\d", k)}, "")
+        return out
+
+    value.labs = labs
     return value
 
 
 def check_results(path, text, value, fix):
     def replace(m):
-        key, decimals = m.group(1), m.group(2)
+        key, decimals, style, shown = m.group(1), m.group(2), m.group(3), m.group(4)
         try:
-            want = value(key, int(decimals) if decimals else None)
+            want = value(key, int(decimals) if decimals else None, style)
         except KeyError:
             problem(path, text.count("\n", 0, m.start()) + 1, f"unknown result {key}")
             return m.group(0)
-        if m.group(3) != want:
+        if shown != want:
             if not fix:
                 problem(path, text.count("\n", 0, m.start()) + 1,
-                        f"{key} is {m.group(3)}, results.json says {want} (run with --fix)")
-            return m.group(0).replace(f"-->{m.group(3)}<!--/r-->", f"-->{want}<!--/r-->")
+                        f"{key} is {shown}, results.json says {want} (run with --fix)")
+            return m.group(0).replace(f"-->{shown}<!--/r-->", f"-->{want}<!--/r-->")
         return m.group(0)
 
     new = MARK.sub(replace, text)
@@ -97,6 +129,26 @@ def check_results(path, text, value, fix):
         path.write_text(new)
         print(f"updated {path.relative_to(REPO)}")
     return new
+
+
+def check_lab_results(path, value):
+    """Compare the numbers the labs recorded with results.json."""
+    recorded = {}
+    for line in Path(path).read_text().splitlines():
+        key, number = line.split()
+        recorded[key] = float(number)
+    where = RESULTS
+    for key, text in sorted(value.labs().items()):
+        if key not in recorded:
+            problems.append(f"{where.relative_to(REPO)}: {key} was not recorded by its lab")
+            continue
+        want, got = float(text), recorded[key]
+        mantissa, _, exponent = text.lower().partition("e")
+        last_digit = 10 ** (int(exponent or 0) - len(mantissa.partition(".")[2]))  # value of the last digit
+        tolerance = max(0.01 * abs(want), 1.5 * last_digit)
+        if abs(got - want) > tolerance:
+            problems.append(f"{where.relative_to(REPO)}: {key} is {text}, but the lab now gives "
+                            f"{got:.6g}: update results.json, run --fix, and reread the lesson's text")
 
 
 # ---------- links
@@ -209,8 +261,11 @@ def files():
 
 
 def main():
-    fix = "--fix" in sys.argv[1:]
+    args = sys.argv[1:]
+    fix = "--fix" in args
     value = load_results()
+    if "--lab-results" in args:
+        check_lab_results(args[args.index("--lab-results") + 1], value)
     for path in files():
         text = path.read_text()
         for n, line in enumerate(text.split("\n"), 1):

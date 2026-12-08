@@ -48,6 +48,7 @@ int main() {
             }
     std::snprintf(buf, sizeof(buf), "OpenCV finds %zu corners, you find %d, %d in common", ref.size(), yours,
                   agree);
+    lab::record("lab02.corners", ref.size());
     lab::check(yours == static_cast<int>(ref.size()) && agree == yours, "your segment test matches FAST-9", buf);
 
     // A synthetic corner with an arc that wraps past pixel 15 -> 0
@@ -92,6 +93,8 @@ int main() {
     const double c_spread = coverage(kept, image.size()), c_strong = coverage(strongest700, image.size());
     std::snprintf(buf, sizeof(buf), "grid cells covered: %.0f %% spread vs %.0f %% for the 700 strongest",
                   100 * c_spread, 100 * c_strong);
+    lab::record("lab02.cells_spread_pct", 100 * c_spread);
+    lab::record("lab02.cells_strongest_pct", 100 * c_strong);
     lab::check(c_spread > c_strong, "spreading covers more of the image", buf);
 
     cv::Mat view;

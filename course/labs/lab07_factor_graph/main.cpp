@@ -94,6 +94,10 @@ int main() {
     const auto robust = optimise(buildGraph(with_outlier, true), initial);
     const double e_plain = rmse(truth, plain), e_robust = rmse(truth, robust);
 
+    lab::record("lab07.odometry_m", e_odo);
+    lab::record("lab07.loops_m", e_good);
+    lab::record("lab07.outlier_gauss_m", e_plain);
+    lab::record("lab07.outlier_huber_m", e_robust);
     std::printf("  %-44s %8.2f m\n", "odometry only (initial guess)", e_odo);
     std::printf("  %-44s %8.2f m\n", "+ loop closures", e_good);
     std::printf("  %-44s %8.2f m\n", "+ loop closures + 1 outlier, Gaussian noise", e_plain);

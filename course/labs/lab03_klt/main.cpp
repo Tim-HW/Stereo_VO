@@ -152,6 +152,7 @@ int main() {
     const double close = std::count_if(diffs.begin(), diffs.end(), [](double d) { return d < 0.5; });
     std::snprintf(buf, sizeof(buf), "%zu points tracked by both; median difference %.3f px, %.0f %% within 0.5 px",
                   diffs.size(), median, 100 * close / std::max<size_t>(1, diffs.size()));
+    lab::record("lab03.median_px", median);
     lab::check(diffs.size() > 250 && median < 0.1 && close > 0.9 * diffs.size(),
                "your tracker agrees with OpenCV's", buf);
 
@@ -169,6 +170,7 @@ int main() {
         cv::line(view, pts[i], yours[i], good ? cv::Scalar(0, 200, 0) : cv::Scalar(0, 0, 255), 2, cv::LINE_AA);
         cv::circle(view, yours[i], 2, good ? cv::Scalar(0, 200, 0) : cv::Scalar(0, 0, 255), -1);
     }
+    lab::record("lab03.round_trip_bad", round_trip_bad);
     std::printf("  %d of %d tracks do not come back within 1 px: twin_vo would drop them.\n", round_trip_bad,
                 tracked);
     cv::imwrite("lab03_flow.png", view);

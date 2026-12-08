@@ -133,14 +133,14 @@ with the same step error and very different drift.</p>
   with bundle adjustment, which takes a couple of minutes.</p></li>
 
   <li><strong>Read</strong> the table. You should see something like:
-<pre><code>                               ATE   RPE 1 frame  RPE 50 frames  KITTI drift
-PnP only (--no-ba)         <!--r lab06.pnp.ate_m-->10.76<!--/r--> m       <!--r lab06.pnp.rpe1_m-->0.022<!--/r--> m        <!--r lab06.pnp.rpe50_m-->0.580<!--/r--> m       <!--r lab06.pnp.drift_pct-->1.80<!--/r--> %
-PnP + bundle adjustment     <!--r lab06.ba.ate_m-->9.05<!--/r--> m       <!--r lab06.ba.rpe1_m-->0.022<!--/r--> m        <!--r lab06.ba.rpe50_m-->0.561<!--/r--> m       <!--r lab06.ba.drift_pct-->1.24<!--/r--> %
+<pre><code>                 ATE  RPE 1 frame  RPE 50 frames  KITTI drift
+PnP only     <!--r lab06.pnp.ate_m-->10.76<!--/r--> m      <!--r lab06.pnp.rpe1_m-->0.022<!--/r--> m        <!--r lab06.pnp.rpe50_m-->0.580<!--/r--> m       <!--r lab06.pnp.drift_pct-->1.80<!--/r--> %
+PnP + BA      <!--r lab06.ba.ate_m-->9.05<!--/r--> m      <!--r lab06.ba.rpe1_m-->0.022<!--/r--> m        <!--r lab06.ba.rpe50_m-->0.561<!--/r--> m       <!--r lab06.ba.drift_pct-->1.24<!--/r--> %
 
-RPE over (frames)                  1        10        50       200       800
-PnP only (--no-ba)           <!--r lab06.horizon.pnp.1-->0.022<!--/r--> m   <!--r lab06.horizon.pnp.10-->0.160<!--/r--> m   <!--r lab06.horizon.pnp.50-->0.580<!--/r--> m   <!--r lab06.horizon.pnp.200-->2.388<!--/r--> m  <!--r lab06.horizon.pnp.800-->13.976<!--/r--> m
-PnP + bundle adjustment      <!--r lab06.horizon.ba.1-->0.022<!--/r--> m   <!--r lab06.horizon.ba.10-->0.159<!--/r--> m   <!--r lab06.horizon.ba.50-->0.561<!--/r--> m   <!--r lab06.horizon.ba.200-->1.727<!--/r--> m   <!--r lab06.horizon.ba.800-->9.598<!--/r--> m
-BA / PnP                        <!--r lab06.horizon.ratio.1-->1.00<!--/r-->      <!--r lab06.horizon.ratio.10-->0.99<!--/r-->      <!--r lab06.horizon.ratio.50-->0.97<!--/r-->      <!--r lab06.horizon.ratio.200-->0.72<!--/r-->      <!--r lab06.horizon.ratio.800-->0.69<!--/r--></code></pre>
+RPE over           1        10        50       200       800 frames
+PnP only     <!--r lab06.horizon.pnp.1-->0.022<!--/r--> m   <!--r lab06.horizon.pnp.10-->0.160<!--/r--> m   <!--r lab06.horizon.pnp.50-->0.580<!--/r--> m   <!--r lab06.horizon.pnp.200-->2.388<!--/r--> m  <!--r lab06.horizon.pnp.800-->13.976<!--/r--> m
+PnP + BA     <!--r lab06.horizon.ba.1-->0.022<!--/r--> m   <!--r lab06.horizon.ba.10-->0.159<!--/r--> m   <!--r lab06.horizon.ba.50-->0.561<!--/r--> m   <!--r lab06.horizon.ba.200-->1.727<!--/r--> m   <!--r lab06.horizon.ba.800-->9.598<!--/r--> m
+BA / PnP        <!--r lab06.horizon.ratio.1-->1.00<!--/r-->      <!--r lab06.horizon.ratio.10-->0.99<!--/r-->      <!--r lab06.horizon.ratio.50-->0.97<!--/r-->      <!--r lab06.horizon.ratio.200-->0.72<!--/r-->      <!--r lab06.horizon.ratio.800-->0.69<!--/r--></code></pre>
   Bundle adjustment cuts the drift by <!--r lab06.drift_cut_pct-->31<!--/r--> %, yet the 1-frame RPE does not move and the 50-frame
   RPE barely does; the gap only opens over a few hundred frames. Write down a guess why;
   module 8 answers it.</li>

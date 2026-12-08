@@ -18,3 +18,7 @@
 - CI (.github/workflows/checks.yml) runs check_course.py, compiles the exercises, and runs every
   lab against the solutions on the KITTI frames tools/fetch_kitti.py downloads (00, 0-1199). A
   lab that needs other frames must widen that range and the cache key.
+- A number a lesson quotes from a lab's output is recorded by that lab with
+  lab::record("labNN.key", value) and stored in tools/results.json; CI fails when the lab's
+  output moves more than 1 % from it. Keep lab output lines under about 74 characters: wider
+  ones scroll sideways in the lesson's code box.

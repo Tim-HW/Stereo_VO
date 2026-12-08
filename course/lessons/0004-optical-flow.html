@@ -161,9 +161,9 @@ long-lived identity is what lets bundle adjustment tie many frames to the same 3
   <p class="expected">Part 1 shifts a synthetic texture by a known amount (once by 13.7 px, which
   needs the pyramid) and expects errors under 0.1 px. It must also refuse a straight edge and a
   flat patch. Part 2 tracks 300 KITTI corners from frame 0 to 1 and compares with OpenCV: a
-  median difference around 0.01 px.</p></li>
+  median difference around <!--r lab03.median_px:2-->0.01<!--/r--> px.</p></li>
 
-  <li><strong>Look</strong> at <code>lab03_flow.png</code> and the part 3 count: about 11 of
+  <li><strong>Look</strong> at <code>lab03_flow.png</code> and the part 3 count: <!--r lab03.round_trip_bad-->11<!--/r--> of
   300 tracks fail the forward-backward check. Where are they?</li>
 </ol>
 

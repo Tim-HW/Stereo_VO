@@ -133,6 +133,9 @@ int main() {
     const double end_error = (pose.translation() - gt[n - 1]).norm();
     std::snprintf(buf, sizeof(buf), "end-point error %.1f m after %.0f m (%.2f %%), %d PnP failures", end_error,
                   driven, 100 * end_error / driven, failures);
+    lab::record("lab05.end_m", end_error);
+    lab::record("lab05.driven_m", driven);
+    lab::record("lab05.end_pct", 100 * end_error / driven);
     lab::check(end_error / driven < 0.03 && failures < 5, "your VO stays within 3 % of the distance", buf);
     return lab::finish();
 }

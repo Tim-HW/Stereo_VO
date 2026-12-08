@@ -177,7 +177,7 @@ ros2 run twin_vo_labs lab00_poses</code></pre>
 <figure>
   <img src="../assets/img/lab00-drift.png" alt="Top-down plot of KITTI sequence 00's first 1000 frames: ground truth in green, two drifting estimates with heading errors in orange and red, and a scale error in purple that stays close to the truth">
   <figcaption>What your <code>lab00_drift.png</code> should look like. 0.05° per frame puts the
-  end point 182 m away; 1 % of scale, only 3.8 m.</figcaption>
+  end point <!--r lab00.yaw005.end_m:0-->182<!--/r--> m away; 1 % of scale, only <!--r lab00.scale1.end_m-->3.8<!--/r--> m.</figcaption>
 </figure>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>
@@ -228,7 +228,7 @@ ros2 run twin_vo_labs lab00_poses</code></pre>
     <button>The 0.05° heading error per frame</button>
     <button>Both errors moved it about equally</button>
   </div>
-  <p class="feedback">Heading errors bend everything that follows: 182 m against 3.8 m for scale.</p>
+  <p class="feedback">Heading errors bend everything that follows: <!--r lab00.yaw005.end_m:0-->182<!--/r--> m against <!--r lab00.scale1.end_m-->3.8<!--/r--> m for scale.</p>
 </div>
 </div>
 

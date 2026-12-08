@@ -151,12 +151,12 @@ border. It only tops up when tracking has dropped below <code>features_min: 300<
   <li><strong>Rebuild and run</strong>:
 <pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab02_fast</code></pre>
   <p class="expected">Part 1 runs your test on every pixel of KITTI 00 frame 0 and compares it
-  with OpenCV's FAST-9 without suppression: both should find 18 964 corners, the same ones.</p></li>
+  with OpenCV's FAST-9 without suppression: both should find <!--r lab02.corners:0s-->18&nbsp;964<!--/r--> corners, the same ones.</p></li>
 
   <li><strong>Write</strong> <code>spreadFeatures()</code>: sort by <code>response</code>, then keep a
   corner only if it is far enough from the border and from every corner already kept.
   <p class="expected">Part 2 checks the spacing and the border, then measures coverage on a grid:
-  about 92 % of the cells get a feature, against 62 % for the 700 strongest.</p></li>
+  <!--r lab02.cells_spread_pct:0-->92<!--/r--> % of the cells get a feature, against <!--r lab02.cells_strongest_pct:0-->62<!--/r--> % for the 700 strongest.</p></li>
 
   <li><strong>Look</strong> at <code>lab02_features.png</code>: where did the strongest corners
   go, and what does the spread selection add on the road?</li>

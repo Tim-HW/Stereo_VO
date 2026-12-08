@@ -143,10 +143,10 @@ tutorial</a> walks through this API with the same kind of example.</p>
   <li><strong>Rebuild and run</strong>:
 <pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab07_factor_graph</code></pre>
   <p class="expected">Part 2 should print, as position RMSE against the truth:</p>
-<pre><code>odometry only (initial guess)                    1.45 m
-+ loop closures                                  0.15 m
-+ loop closures + 1 outlier, Gaussian noise      7.92 m
-+ loop closures + 1 outlier, Huber kernel        0.30 m</code></pre></li>
+<pre><code>odometry only (initial guess)                    <!--r lab07.odometry_m-->1.45<!--/r--> m
++ loop closures                                  <!--r lab07.loops_m-->0.15<!--/r--> m
++ loop closures + 1 outlier, Gaussian noise      <!--r lab07.outlier_gauss_m-->7.92<!--/r--> m
++ loop closures + 1 outlier, Huber kernel        <!--r lab07.outlier_huber_m-->0.30<!--/r--> m</code></pre></li>
 
   <li><strong>Look</strong> at part 3 (uncertainty along the chain, with and without closures)
   and at <code>lab07_graph.png</code>.</li>

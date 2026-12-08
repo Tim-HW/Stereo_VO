@@ -140,9 +140,9 @@ Features that fail any test keep tracking, but have no depth in this frame.</p>
   0.15 px, and a striped pattern must be rejected as not unique. Part 2 matches twin_vo's 700
   features of KITTI 00 frame 0 with your 11 × 11 block matcher and with twin_vo's KLT matcher.</p></li>
 
-  <li><strong>Read</strong> the part 2 line: about 423 features are matched by both, and
-  nearly 9 in 10 of those agree within 1 px. Block matching alone matches another ~118,
-  KLT alone ~72, and ~149 are refused as not unique. Which method would you trust on a
+  <li><strong>Read</strong> the part 2 line: <!--r lab04.both-->423<!--/r--> features are matched by both, and
+  <!--r lab04.agree_pct:0-->88<!--/r--> % of those agree within 1 px. Block matching alone matches another <!--r lab04.bm_only-->118<!--/r-->,
+  KLT alone <!--r lab04.klt_only-->72<!--/r-->, and <!--r lab04.not_unique-->149<!--/r--> are refused as not unique. Which method would you trust on a
   fence? Which one is cheaper for 700 points?</li>
 </ol>
 

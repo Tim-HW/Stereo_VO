@@ -100,25 +100,35 @@ int main() {
         }
         return k ? sum / k : -1.0;
     };
-    std::printf("\n  %-26s %10s %14s %14s %13s\n", "", "ATE", "RPE 1 frame", "RPE 50 frames", "KITTI drift");
-    for (const auto& [name, est] : {std::pair<const char*, const Trajectory&>{"PnP only (--no-ba)", pnp},
-                                    {"PnP + bundle adjustment", ba}}) {
-        std::printf("  %-26s %8.2f m %12.3f m %12.3f m %11.2f %%\n", name, ateRmse(truth, est), rpeRmse(truth, est, 1),
+    // PnP only is twin_vo with --no-ba; PnP + BA adds the sliding-window bundle adjustment
+    std::printf("\n  %-10s %9s %12s %14s %12s\n", "", "ATE", "RPE 1 frame", "RPE 50 frames", "KITTI drift");
+    for (const auto& [name, est] : {std::pair<const char*, const Trajectory&>{"PnP only", pnp}, {"PnP + BA", ba}}) {
+        std::printf("  %-10s %7.2f m %10.3f m %12.3f m %10.2f %%\n", name, ateRmse(truth, est), rpeRmse(truth, est, 1),
                     rpeRmse(truth, est, 50), drift(est));
+    }
+    for (const auto& [run, est] : {std::pair<const char*, const Trajectory&>{"pnp", pnp}, {"ba", ba}}) {
+        const std::string key = std::string("lab06.") + run;
+        lab::record(key + ".ate_m", ateRmse(truth, est));
+        lab::record(key + ".rpe1_m", rpeRmse(truth, est, 1));
+        lab::record(key + ".rpe50_m", rpeRmse(truth, est, 50));
+        lab::record(key + ".drift_pct", drift(est));
+        for (int h : {1, 10, 50, 200, 800})
+            lab::record(std::string("lab06.horizon.") + run + "." + std::to_string(h), rpeRmse(truth, est, h));
     }
     lab::check(drift(ba) < drift(pnp), "bundle adjustment lowers the drift");
 
     // The same two runs, RPE over longer and longer intervals
     const int horizons[] = {1, 10, 50, 200, 800};
-    std::printf("\n  %-26s", "RPE over (frames)");
+    std::printf("\n  %-10s", "RPE over");
     for (int h : horizons) std::printf(" %9d", h);
-    std::printf("\n  %-26s", "PnP only (--no-ba)");
+    std::printf(" frames\n  %-10s", "PnP only");
     for (int h : horizons) std::printf(" %7.3f m", rpeRmse(truth, pnp, h));
-    std::printf("\n  %-26s", "PnP + bundle adjustment");
+    std::printf("\n  %-10s", "PnP + BA");
     for (int h : horizons) std::printf(" %7.3f m", rpeRmse(truth, ba, h));
-    std::printf("\n  %-26s", "BA / PnP");
+    std::printf("\n  %-10s", "BA / PnP");
     for (int h : horizons) std::printf(" %9.2f", rpeRmse(truth, ba, h) / rpeRmse(truth, pnp, h));
-    std::printf("\n\n  Bundle adjustment cuts the drift by a third, yet over one frame it changes nothing:\n"
-                "  where does its gain come from? Module 8 answers it.\n");
+    std::printf("\n\n  Bundle adjustment cuts the drift by %.0f %%, yet over one frame it changes\n"
+                "  nothing: where does its gain come from? Module 8 answers it.\n",
+                100 * (1 - drift(ba) / drift(pnp)));
     return lab::finish();
 }
