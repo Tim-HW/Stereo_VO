@@ -118,7 +118,7 @@ the motion back from two poses, which is the first half of lab 0.</p>
 <p>The VO tutorial writes the same rule as <var>C</var><sub>n</sub> = <var>C</var><sub>n−1</sub> <var>T</var><sub>n</sub>.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
 &amp; Fraundorfer, section "Formulation of the VO problem", where <var>C</var> is the camera pose
 and <var>T</var><sub>n</sub> the motion between frames n−1 and n.</span> In twin_vo it is one line,
-in <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L66"><code>stereo_odometry.cpp</code></a>:</p>
+in <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L66" data-first="const gtsam::Pose3 predicted = motion"><code>stereo_odometry.cpp</code></a>:</p>
 
 <pre><code>const gtsam::Pose3 predicted = motion ? pose_.compose(*motion) : pose_;
 <span class="c">//                                      T_w_prev  ·  T_prev_curr</span></code></pre>
@@ -134,7 +134,7 @@ and the next motion is applied <em>on top</em> of the wrong pose. Errors are nev
 accumulated: this is <strong>drift</strong>.<span class="sidenote-number"></span><span class="sidenote">Scaramuzza
 &amp; Fraundorfer, section "Reducing the drift". They cite a 10 km experiment where windowed
 bundle adjustment cut the final position error by a factor of 2 to 5. On sequence 00, twin_vo's
-falls by a factor of 2.5, as you will see in module 8.</span></p>
+falls by a factor of <!--r kitti00.end_ratio-->2.5<!--/r-->, as you will see in module 8.</span></p>
 
 <p>Heading errors are the worst kind: a wrong heading turns every later metre in the wrong
 direction, so position error grows faster than distance. Try it:</p>
@@ -152,14 +152,14 @@ per 100 m, as you will in module 6.</p>
 then use them to reproduce the drift you just saw, on a real route.</p>
 
 <ol class="steps">
-  <li><strong>Build</strong>, in the dev container (see the <a href="https://github.com/Tim-HW/twin_VO#quick-start">README</a>):
+  <li><strong>Build</strong>, in the dev container (see the <a href="https://github.com/Tim-HW/Stereo_VO#quick-start">README</a>):
 <pre><code>cd /root/ros2_ws
 MAKEFLAGS=-j2 colcon build --packages-select twin_vo twin_vo_labs
 source install/setup.bash
 ros2 run twin_vo_labs lab00_poses</code></pre>
   <p class="expected">Expected: three <code>[FAIL]</code> lines. The functions are still empty.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab00_poses/exercise.cpp"><code>course/labs/lab00_poses/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab00_poses/exercise.cpp"><code>course/labs/lab00_poses/exercise.cpp</code></a>
   and fill in <code>relativeMotion()</code> and <code>chain()</code>. Write the subscripts on
   paper first and make the inner ones cancel. <code>A.compose(B)</code> is <var>A</var>·<var>B</var>;
   <code>A.inverse()</code> is <var>A</var><sup>−1</sup>.</li>

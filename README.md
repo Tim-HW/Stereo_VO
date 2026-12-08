@@ -1,6 +1,6 @@
 # Stereo VO
 
-**📘 Course:** [tim-hw.github.io/twin_VO](https://tim-hw.github.io/twin_VO/): learn stereo visual odometry with twin_vo, in eleven 30-minute modules with C++ labs.
+**📘 Course:** [tim-hw.github.io/Stereo_VO](https://tim-hw.github.io/Stereo_VO/): learn stereo visual odometry with twin_vo, in eleven 30-minute modules with C++ labs.
 
 Stereo visual odometry for ROS 2. A calibrated stereo camera gives the camera's motion in metres
 with no GPS, no IMU and no ground truth, and a GTSAM bundle adjustment over a sliding window of
@@ -16,7 +16,7 @@ The system is evaluated on the KITTI odometry benchmark.
 yellow in the left image only. Bottom: the estimate (red) against ground truth (green), drawn on
 OpenStreetMap.*
 
-**Learning stereo VO?** The [course](https://tim-hw.github.io/twin_VO/) ([source](course/))
+**Learning stereo VO?** The [course](https://tim-hw.github.io/Stereo_VO/) ([source](course/))
 walks through every stage of twin_vo in 30-minute modules, with C++ labs on KITTI.
 
 ## Results
@@ -25,9 +25,9 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 
 | Metric | Result |
 |---|---|
-| KITTI drift (100–800 m segments) | **0.96 %** translation, 0.39 deg/100 m rotation |
+| KITTI drift (100–800 m segments) | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %** translation, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m rotation |
 | ATE RMSE (rigid alignment, no scale correction) | 5.8 m |
-| End-point error | 9.5 m (0.25 % of the path) |
+| End-point error | <!--r kitti00.ba.end_m:1-->9.5<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.26<!--/r--> % of the path) |
 | Scale | 3707 m estimated vs 3724 m ground truth (0.995) |
 | Speed | 30 frames/s offline; 24 ms per frame through ROS at 10 Hz |
 
@@ -221,7 +221,16 @@ done
 ```
 
 Stereo needs `image_0/` (left) and `image_1/` (right) of each sequence; both are in the
-grayscale download. KITTI is for non-commercial use only; see
+grayscale download.
+
+**Only doing the course?** The labs read the first 1 200 frames of sequence 00. This fetches
+just those (about 600 MB instead of 22 GB), straight from KITTI's server, into the same folders:
+
+```bash
+python3 course/tools/fetch_kitti.py                      # sequence 00, frames 0-1199
+python3 course/tools/fetch_kitti.py --seq 08 --frames 0-4070   # any other range
+```
+ KITTI is for non-commercial use only; see
 [its website](https://www.cvlibs.net/datasets/kitti/eval_odometry.php).
 
 ## Project layout
@@ -253,8 +262,8 @@ threshold makes no measurable difference there). On sequence 00:
 
 | | KITTI drift | ATE RMSE | End-point error |
 |---|---|---|---|
-| PnP only (`--no-ba`) | 1.70 %, 0.64 deg/100 m | 14.5 m | 23.6 m |
-| PnP + bundle adjustment | **0.96 %**, 0.39 deg/100 m | **5.8 m** | **9.5 m** |
+| PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.70<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.64<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->14.5<!--/r--> m | <!--r kitti00.pnp.end_m:1-->23.6<!--/r--> m |
+| PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->5.8<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->9.5<!--/r--> m** |
 
 `twin_vo_core` does not depend on ROS. To use it in another program:
 

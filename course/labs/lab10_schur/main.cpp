@@ -5,13 +5,15 @@
 // glass-core's schurMarginalize. Part 2 runs Gauss-Newton with your solver on two 20-frame
 // KITTI windows, from the PnP poses, and compares it with GTSAM's Levenberg-Marquardt. Part 3
 // marginalises the window's first pose with glass-core, as a sliding window does when a frame
-// leaves.
+// leaves. Part 4 refines one PnP pose with glass-core's Gauss-Newton, to show that a different
+// solver of the same cost finds the same pose.
 
 #include "exercise.hpp"
 #include "kitti_poses.hpp"
 #include "kitti_window.hpp"
 #include "lab.hpp"
 
+#include <glass_core/gauss_newton.hpp>
 #include <glass_core/marginalization.hpp>
 
 #include <Eigen/Dense>
@@ -24,6 +26,7 @@
 #include <gtsam/nonlinear/LevenbergMarquardtOptimizer.h>
 #include <gtsam/nonlinear/NonlinearFactorGraph.h>
 #include <gtsam/slam/StereoFactor.h>
+#include <opencv2/calib3d.hpp>
 
 #include <chrono>
 #include <cmath>
@@ -301,5 +304,82 @@ int main() {
     const double lo = eig.eigenvalues()(0), hi = eig.eigenvalues()(eig.eigenvalues().size() - 1);
     std::printf("  The prior's eigenvalues span %.1e to %.1e (condition number %.0e). It is linearised\n"
                 "  at the estimate of the moment and never again: module 8, going further.\n", lo, hi, hi / lo);
+    // ------------------------------------------------------------------ part 4
+    lab::section("Part 4: same cost, same answer: refine one PnP pose with glass-core (frames 750 -> 751)");
+    const Window pair = lab::collectWindow(camera, lab::kittiSequence("00"), 750, 2);
+    std::map<int, cv::Point3f> in_prev;  // track -> its point in camera 750, from the stereo pair
+    for (const Observation& o : pair.observations)
+        if (o.frame == 0) {
+            const double z = camera.fx * camera.baseline / (o.uL - o.uR);
+            in_prev[o.track] = cv::Point3f((o.uL - camera.cx) * z / camera.fx, (o.v - camera.cy) * z / camera.fy, z);
+        }
+    std::vector<cv::Point3f> obj;  // what twin_vo's PnP sees: 3D points in 750, pixels in 751
+    std::vector<cv::Point2f> img;
+    for (const Observation& o : pair.observations)
+        if (o.frame == 1 && in_prev.count(o.track)) {
+            obj.push_back(in_prev[o.track]);
+            img.emplace_back(o.uL, o.v);
+        }
+
+    // OpenCV, as twin_vo calls it: RANSAC, then Levenberg-Marquardt on the inliers
+    cv::Mat rvec, tvec, Rcv;
+    std::vector<int> inliers;
+    cv::solvePnPRansac(obj, img, camera.cameraMatrix(), cv::noArray(), rvec, tvec, false, 100, 2.0, 0.999, inliers,
+                       cv::SOLVEPNP_ITERATIVE);
+    cv::Rodrigues(rvec, Rcv);
+    Eigen::Matrix3d R;
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c) R(r, c) = Rcv.at<double>(r, c);
+    const Sophus::SE3d opencv(Sophus::SO3d::fitToSO3(R), Eigen::Vector3d(tvec.at<double>(0), tvec.at<double>(1),
+                                                                          tvec.at<double>(2)));
+
+    // glass-core: the same reprojection cost on the same inliers, from "the camera did not move".
+    // Left perturbation, xi = [rho; phi]: d(Exp(xi) T P)/dxi = [I, -[TP]x].
+    auto reprojection = [&](const Sophus::SE3d& T, glass_core::NormalEquations& eq) {
+        for (int i : inliers) {
+            const Eigen::Vector3d p = T * Eigen::Vector3d(obj[i].x, obj[i].y, obj[i].z);
+            const double iz = 1.0 / p.z();
+            Eigen::Matrix<double, 2, 3> Jproj;
+            Jproj << camera.fx * iz, 0, -camera.fx * p.x() * iz * iz, 0, camera.fy * iz, -camera.fy * p.y() * iz * iz;
+            Eigen::Matrix<double, 3, 6> Jpose;
+            Jpose << Eigen::Matrix3d::Identity(), -Sophus::SO3d::hat(p);
+            const Eigen::Matrix<double, 2, 6> J = Jproj * Jpose;
+            constexpr double kNoHuber = 1e9;  // plain least squares, as OpenCV minimises
+            eq.addScalar(camera.fx * p.x() * iz + camera.cx - img[i].x, J.row(0), kNoHuber);
+            eq.addScalar(camera.fy * p.y() * iz + camera.cy - img[i].y, J.row(1), kNoHuber);
+        }
+    };
+    Sophus::SE3d glass;  // identity
+    glass_core::GaussNewtonParams params;
+    params.min_residuals = 12;
+    params.eps_translation = 1e-9;
+    params.eps_rotation = 1e-10;
+    const glass_core::GaussNewtonResult result = glass_core::optimizeSE3(glass, params, reprojection);
+
+    auto rmse = [&](const Sophus::SE3d& T) {
+        glass_core::NormalEquations eq;
+        reprojection(T, eq);
+        return eq.rmse();
+    };
+    const double dt = (glass.translation() - opencv.translation()).norm();
+    const double dr = (glass.so3().inverse() * opencv.so3()).log().norm();
+    lab::check(result.valid && dt < 1e-5 && dr < 1e-6, "glass-core, started from no motion, lands on OpenCV's pose");
+    std::printf("  %zu inliers, %d iterations: %.1e m and %.1e rad apart\n", inliers.size(), result.iterations, dt, dr);
+    std::printf("  reprojection RMSE: OpenCV %.6f px, glass-core %.6f px\n", rmse(opencv), rmse(glass));
+
+    // Both against the ground truth's motion: the same answer has the same error
+    const gtsam::Pose3 truth = gt[750].between(gt[751]);
+    auto error = [&](const Sophus::SE3d& T_curr_prev) {
+        const Sophus::SE3d m = T_curr_prev.inverse();  // the camera's motion
+        const gtsam::Pose3 motion(gtsam::Rot3(m.rotationMatrix()), gtsam::Point3(m.translation()));
+        const gtsam::Pose3 e = truth.between(motion);
+        return std::make_pair(100 * e.translation().norm(), e.rotation().axisAngle().second * 180 / M_PI);
+    };
+    const auto [cv_cm, cv_deg] = error(opencv);
+    const auto [gc_cm, gc_deg] = error(glass);
+    std::printf("  vs ground truth: OpenCV %.2f cm %.4f deg, glass-core %.2f cm %.4f deg\n"
+                "  The minimum belongs to the cost, not to the solver. To beat PnP, a solver needs a cost with\n"
+                "  more information in it: Part 2's window, where a landmark is seen by up to 20 frames.\n",
+                cv_cm, cv_deg, gc_cm, gc_deg);
     return lab::finish();
 }

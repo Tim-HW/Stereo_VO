@@ -62,7 +62,7 @@ to check before you trust a stereo VO on your own hardware.</p>
 
 <p>Everything so far ran offline. The same <code>StereoOdometry</code> class runs inside a ROS 2
 node,
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_vo_node.cpp"><code>stereo_vo_node</code></a>,
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/stereo_vo_node.cpp"><code>stereo_vo_node</code></a>,
 which subscribes to a left and a right image topic, pairs them by <em>exact</em> timestamp,
 and publishes a <code>nav_msgs/Odometry</code> on <code>/stereo_vo/odometry</code> plus a TF
 from <code>odom</code> to <code>camera_optical</code>. The launch file plays KITTI through a reader
@@ -155,7 +155,7 @@ SLAM's territory.</p>
 <pre><code>ros2 run twin_vo_labs lab09_ros_camera</code></pre>
   <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab09_ros_camera/exercise.cpp"><code>course/labs/lab09_ros_camera/exercise.cpp</code></a>.
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab09_ros_camera/exercise.cpp"><code>course/labs/lab09_ros_camera/exercise.cpp</code></a>.
   Write <code>configFromKittiCalib()</code>: parse the <code>P0:</code> and <code>P1:</code> lines of
   <code>calib.txt</code> (the format is in the header) and recover the baseline from
   <var>P</var><sub>1</sub>[0,3] = −<var>f<sub>x</sub></var><var>b</var>. Then

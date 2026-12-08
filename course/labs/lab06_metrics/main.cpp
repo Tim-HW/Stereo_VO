@@ -107,6 +107,18 @@ int main() {
                     rpeRmse(truth, est, 50), drift(est));
     }
     lab::check(drift(ba) < drift(pnp), "bundle adjustment lowers the drift");
-    std::printf("\n  Bundle adjustment cuts the drift by a third: why does the RPE hardly change?\n");
+
+    // The same two runs, RPE over longer and longer intervals
+    const int horizons[] = {1, 10, 50, 200, 800};
+    std::printf("\n  %-26s", "RPE over (frames)");
+    for (int h : horizons) std::printf(" %9d", h);
+    std::printf("\n  %-26s", "PnP only (--no-ba)");
+    for (int h : horizons) std::printf(" %7.3f m", rpeRmse(truth, pnp, h));
+    std::printf("\n  %-26s", "PnP + bundle adjustment");
+    for (int h : horizons) std::printf(" %7.3f m", rpeRmse(truth, ba, h));
+    std::printf("\n  %-26s", "BA / PnP");
+    for (int h : horizons) std::printf(" %9.2f", rpeRmse(truth, ba, h) / rpeRmse(truth, pnp, h));
+    std::printf("\n\n  Bundle adjustment cuts the drift by a third, yet over one frame it changes nothing:\n"
+                "  where does its gain come from? Module 8 answers it.\n");
     return lab::finish();
 }

@@ -79,7 +79,7 @@ gtsam::FixedLagSmoother::KeyTimestampMap stamps;
 stamps[X(k)] = k;                                <span class="c">// a variable's "time": older than lag → marginalised</span>
 smoother.update(new_factors, new_values, stamps);
 gtsam::Pose3 pose = smoother.calculateEstimate&lt;gtsam::Pose3&gt;(X(k));</code></pre>
-<p>Code: <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp"><code>backend/sliding_window_ba.cpp</code></a>.</p>
+<p>Code: <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp"><code>backend/sliding_window_ba.cpp</code></a>.</p>
 
 <h2>Common errors</h2>
 <table>

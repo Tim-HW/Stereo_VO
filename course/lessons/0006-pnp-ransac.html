@@ -119,7 +119,7 @@ Odometry, Part II</em></a>, Table 1.</span> Lower the inlier ratio below and wat
 
 <h2>twin_vo's motion step <span class="time">3 min</span></h2>
 
-<p><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/motion/pnp_motion.cpp#L24-L49"><code>PnpMotion::estimate()</code></a>
+<p><a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/motion/pnp_motion.cpp#L24-L49" data-first="cv::solvePnPRansac(prev_points_cam" data-last="result.T_prev_curr = T_curr_prev.inverse();"><code>PnpMotion::estimate()</code></a>
 does exactly this with OpenCV, then inverts the result:</p>
 
 <pre><code>cv::solvePnPRansac(prev_points_cam, curr_pixels, camera_matrix_, cv::noArray(), rvec, tvec, false,
@@ -128,7 +128,7 @@ cv::solvePnPRefineLM(obj, img, camera_matrix_, cv::noArray(), rvec, tvec);      
 ...
 result.T_prev_curr = T_curr_prev.inverse();</code></pre>
 
-<p>Then <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L36-L72"><code>StereoOdometry::process()</code></a>
+<p>Then <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/stereo_odometry.cpp#L36-L72" data-first="1. track the features" data-last="matcher_.match(left, right"><code>StereoOdometry::process()</code></a>
 puts the front-end together: track (module 3), PnP on the tracks that had depth, drop the PnP
 outliers so they are not tracked further, top up with new corners (module 2), and match the new
 frame in stereo (module 4) for the next step. If PnP fails (fewer than 30 inliers) it keeps the
@@ -141,7 +141,7 @@ previous motion: a <em>constant-velocity</em> guess.</p>
 <pre><code>ros2 run twin_vo_labs lab05_pnp_ransac</code></pre>
   <p class="expected">Expected: three <code>[FAIL]</code> lines, and part 2 is skipped.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab05_pnp_ransac/exercise.cpp"><code>course/labs/lab05_pnp_ransac/exercise.cpp</code></a>.
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab05_pnp_ransac/exercise.cpp"><code>course/labs/lab05_pnp_ransac/exercise.cpp</code></a>.
   Start with <code>ransacIterations()</code> and <code>findInliers()</code>, which are short. Then
   <code>ransacPnP()</code>: sample 4 distinct indices, call <code>cv::solvePnP(…, SOLVEPNP_AP3P)</code>,
   count inliers, keep the best, shrink the iteration count with the formula as the best inlier

@@ -16,7 +16,7 @@
 
 <p class="kicker">Module 6 · 30 minutes</p>
 <h1>Measuring a VO</h1>
-<p class="subtitle">"0.96 % drift" and "ATE 5.8 m" describe the same run. What each number
+<p class="subtitle">"<!--r kitti00.ba.drift_pct-->0.96<!--/r--> % drift" and "ATE <!--r kitti00.ba.ate_m:1-->5.8<!--/r--> m" describe the same run. What each number
 measures, what it hides, and which one to quote.</p>
 
 <div class="plan">
@@ -96,7 +96,7 @@ Autonomous Driving? The KITTI Vision Benchmark Suite</em></a>, CVPR 2012, sectio
 segment lengths are on the <a href="https://www.cvlibs.net/datasets/kitti/eval_odometry.php">odometry
 benchmark page</a>.</span> The paper's reason for not using the end-point error: "rotational errors
 earlier in the sequence lead to larger end-point errors". This is the number twin_vo quotes:
-0.96 % on sequence 00.</p>
+<!--r kitti00.ba.drift_pct-->0.96<!--/r--> % on sequence 00.</p>
 
 <div class="sim" data-sim="metrics"></div>
 
@@ -121,7 +121,7 @@ with the same step error and very different drift.</p>
 <pre><code>ros2 run twin_vo_labs lab06_metrics</code></pre>
   <p class="expected">Expected: four <code>[FAIL]</code> lines.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab06_metrics/exercise.cpp"><code>course/labs/lab06_metrics/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab06_metrics/exercise.cpp"><code>course/labs/lab06_metrics/exercise.cpp</code></a>
   and write <code>ateRmse()</code>, <code>rpeRmse()</code> and <code>kittiDrift()</code>. The
   formulas are in the header. For the drift, walk the ground-truth path to find, from each
   10th frame, the first frame at least <code>length</code> metres further on.</li>
@@ -134,10 +134,16 @@ with the same step error and very different drift.</p>
 
   <li><strong>Read</strong> the table. You should see something like:
 <pre><code>                               ATE   RPE 1 frame  RPE 50 frames  KITTI drift
-PnP only (--no-ba)         10.76 m       0.022 m        0.580 m       1.80 %
-PnP + bundle adjustment     9.05 m       0.022 m        0.561 m       1.24 %</code></pre>
-  Bundle adjustment cuts the drift by 31 %, yet the 1-frame RPE does not move and the 50-frame
-  RPE barely does. Write down a guess why; module 8 answers it.</li>
+PnP only (--no-ba)         <!--r lab06.pnp.ate_m-->10.76<!--/r--> m       <!--r lab06.pnp.rpe1_m-->0.022<!--/r--> m        <!--r lab06.pnp.rpe50_m-->0.580<!--/r--> m       <!--r lab06.pnp.drift_pct-->1.80<!--/r--> %
+PnP + bundle adjustment     <!--r lab06.ba.ate_m-->9.05<!--/r--> m       <!--r lab06.ba.rpe1_m-->0.022<!--/r--> m        <!--r lab06.ba.rpe50_m-->0.561<!--/r--> m       <!--r lab06.ba.drift_pct-->1.24<!--/r--> %
+
+RPE over (frames)                  1        10        50       200       800
+PnP only (--no-ba)           <!--r lab06.horizon.pnp.1-->0.022<!--/r--> m   <!--r lab06.horizon.pnp.10-->0.160<!--/r--> m   <!--r lab06.horizon.pnp.50-->0.580<!--/r--> m   <!--r lab06.horizon.pnp.200-->2.388<!--/r--> m  <!--r lab06.horizon.pnp.800-->13.976<!--/r--> m
+PnP + bundle adjustment      <!--r lab06.horizon.ba.1-->0.022<!--/r--> m   <!--r lab06.horizon.ba.10-->0.159<!--/r--> m   <!--r lab06.horizon.ba.50-->0.561<!--/r--> m   <!--r lab06.horizon.ba.200-->1.727<!--/r--> m   <!--r lab06.horizon.ba.800-->9.598<!--/r--> m
+BA / PnP                        <!--r lab06.horizon.ratio.1-->1.00<!--/r-->      <!--r lab06.horizon.ratio.10-->0.99<!--/r-->      <!--r lab06.horizon.ratio.50-->0.97<!--/r-->      <!--r lab06.horizon.ratio.200-->0.72<!--/r-->      <!--r lab06.horizon.ratio.800-->0.69<!--/r--></code></pre>
+  Bundle adjustment cuts the drift by <!--r lab06.drift_cut_pct-->31<!--/r--> %, yet the 1-frame RPE does not move and the 50-frame
+  RPE barely does; the gap only opens over a few hundred frames. Write down a guess why;
+  module 8 answers it.</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>

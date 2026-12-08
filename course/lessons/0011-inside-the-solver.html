@@ -150,7 +150,7 @@ depth (<a href="0009-bundle-adjustment.html#window-breaks">module 8</a>).</p>
   <code>lab10_schur</code> does not exist, glass-core is missing: run
   <code>git submodule update --init course/labs/third_party/glass-core</code> and rebuild.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab10_schur/exercise.cpp"><code>course/labs/lab10_schur/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab10_schur/exercise.cpp"><code>course/labs/lab10_schur/exercise.cpp</code></a>
   and write <code>reducedCameraSystem()</code> (the equation for <var>S</var> and <var>g</var>, one
   landmark at a time) and <code>landmarkStep()</code> (back-substitution). The blocks are described
   in <code>exercise.hpp</code>.</li>
@@ -160,7 +160,7 @@ depth (<a href="0009-bundle-adjustment.html#window-breaks">module 8</a>).</p>
   <p class="expected">Part 1 compares your elimination with a dense solve and with glass-core's
   <code>schurMarginalize</code>. Part 2 runs Gauss-Newton with your solver on KITTI frames
   750–769, starting from the PnP poses, and compares it with GTSAM. Part 3 marginalises the first
-  pose with glass-core.</p></li>
+  pose with glass-core. Part 4 refines one PnP pose with glass-core.</p></li>
 
   <li><strong>Read</strong> part 2:
 <pre><code>                         cost   last pose vs truth   step |dx|
@@ -182,6 +182,19 @@ GTSAM Levenberg-M.     3949.9   16.2 cm   0.358 deg</code></pre>
   actually decrease" (Triggs et al., section 4.2). Levenberg-Marquardt solves
   (<var>H</var> + λ<var>I</var>) <var>dx</var> = <var>b</var> instead, and raises λ, which shortens the
   step, until the cost goes down.</li>
+
+  <li><strong>Read</strong> part 4, frames 750 → 751. OpenCV's PnP gives one pose; glass-core's
+  Gauss-Newton, started from "the camera did not move", minimises the same reprojection error on
+  the same 210 inliers:
+<pre><code>[PASS] glass-core, started from no motion, lands on OpenCV's pose
+210 inliers, 5 iterations: 5.1e-13 m and 5.1e-14 rad apart
+reprojection RMSE: OpenCV 0.397448 px, glass-core 0.397448 px
+vs ground truth: OpenCV 1.98 cm 0.0397 deg, glass-core 1.98 cm 0.0397 deg</code></pre>
+  Two solvers with different steps and different starting points find the same pose, with the same
+  error. The minimum belongs to the cost, not to the solver. That is why part 2's window does better
+  than PnP: its cost holds each landmark seen from up to 20 frames, not the solver's cleverness
+  (module 8, <a href="0009-bundle-adjustment.html#where-it-does-not-help">where it does not
+  help</a>).</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>

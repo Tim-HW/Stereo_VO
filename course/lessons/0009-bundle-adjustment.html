@@ -17,12 +17,12 @@
 <p class="kicker">Module 8 · 30 minutes</p>
 <h1>Sliding-window bundle adjustment</h1>
 <p class="subtitle">Put the 3D points into the factor graph too, optimise the last few frames
-together, and twin_vo's drift on KITTI 00 falls from 1.70 % to 0.96 %.</p>
+together, and twin_vo's drift on KITTI 00 falls from <!--r kitti00.pnp.drift_pct-->1.70<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
 
 <div class="plan">
   <span class="recall">3 min · recall</span>
-  <span class="learn">10 min · concepts</span>
-  <span class="lab">15 min · lab 8</span>
+  <span class="learn">12 min · concepts</span>
+  <span class="lab">13 min · lab 8</span>
   <span class="exit">2 min · quiz</span>
 </div>
 
@@ -106,7 +106,7 @@ Each variable carries a timestamp (here, its frame number); variables older than
 
 <h2>In twin_vo <span class="time">3 min</span></h2>
 
-<p><a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L65-L161"><code>SlidingWindowBA::addFrame()</code></a>
+<p><a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L64-L170" data-first="WindowUpdate SlidingWindowBA::addFrame(" data-last="}"><code>SlidingWindowBA::addFrame()</code></a>
 adds, every frame:</p>
 
 <ul>
@@ -126,22 +126,56 @@ adds, every frame:</p>
 
 <table>
   <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
-  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num">1.70 %</td><td class="num">14.48 m</td><td class="num">23.59 m</td></tr>
-  <tr><td>PnP + sliding-window BA</td><td class="num">0.96 %</td><td class="num">5.82 m</td><td class="num">9.50 m</td></tr>
+  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num"><!--r kitti00.pnp.drift_pct-->1.70<!--/r--> %</td><td class="num"><!--r kitti00.pnp.ate_m-->14.48<!--/r--> m</td><td class="num"><!--r kitti00.pnp.end_m-->23.59<!--/r--> m</td></tr>
+  <tr><td>PnP + sliding-window BA</td><td class="num"><!--r kitti00.ba.drift_pct-->0.96<!--/r--> %</td><td class="num"><!--r kitti00.ba.ate_m-->5.82<!--/r--> m</td><td class="num"><!--r kitti00.ba.end_m-->9.50<!--/r--> m</td></tr>
 </table>
 
 <p class="expected">PnP alone runs with a 0.5 px RANSAC threshold (<code>pnp_only_ransac_px</code>), its
 best on KITTI; before bundle adjustment, PnP keeps 2 px, because there the threshold makes no
 measurable difference.</p>
 
-<h2>Lab 8: bundle adjustment by hand <span class="time">15 min</span></h2>
+<h2 id="where-it-does-not-help">Where it does not help <span class="time">2 min</span></h2>
+
+<p>Bundle adjustment is not better everywhere. Lab 6 ran twin_vo with and without it over the
+first 1&nbsp;200 frames of KITTI 00. Here is the RPE of both runs over longer and longer intervals:</p>
+
+<table>
+  <tr><th>RPE over</th><th class="num">1&nbsp;frame</th><th class="num">10&nbsp;frames</th><th class="num">50&nbsp;frames</th><th class="num">200&nbsp;frames</th><th class="num">800&nbsp;frames</th></tr>
+  <tr><td>PnP only</td><td class="num"><!--r lab06.horizon.pnp.1-->0.022<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.pnp.10-->0.160<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.pnp.50-->0.580<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.pnp.200-->2.388<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.pnp.800-->13.976<!--/r-->&nbsp;m</td></tr>
+  <tr><td>PnP + BA</td><td class="num"><!--r lab06.horizon.ba.1-->0.022<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.ba.10-->0.159<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.ba.50-->0.561<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.ba.200-->1.727<!--/r-->&nbsp;m</td><td class="num"><!--r lab06.horizon.ba.800-->9.598<!--/r-->&nbsp;m</td></tr>
+  <tr><td>BA / PnP</td><td class="num"><!--r lab06.horizon.ratio.1-->1.00<!--/r--></td><td class="num"><!--r lab06.horizon.ratio.10-->0.99<!--/r--></td><td class="num"><!--r lab06.horizon.ratio.50-->0.97<!--/r--></td><td class="num"><!--r lab06.horizon.ratio.200-->0.72<!--/r--></td><td class="num"><!--r lab06.horizon.ratio.800-->0.69<!--/r--></td></tr>
+</table>
+
+<p>Over one frame the two are the same to the millimetre, and over 50 they are <!--r lab06.horizon.gain_pct.50-->3<!--/r-->&nbsp;% apart.
+Two reasons:</p>
+
+<ul>
+  <li><strong>Same cost, same answer.</strong> For one step, PnP already minimises the reprojection
+  error of its inliers: OpenCV runs Levenberg-Marquardt after RANSAC. Another solver of the same
+  cost finds the same pose. Module 10's lab refines a PnP pose with a different Gauss-Newton and
+  lands on OpenCV's to within 10<sup>−12</sup>&nbsp;m. A better optimiser buys nothing; only more
+  information does.</li>
+  <li><strong>The extra information shows slowly.</strong> What bundle adjustment adds is each
+  landmark seen from every frame of the window, which pins the heading down. A heading error of a
+  few hundredths of a degree is invisible in one step and still small after 50, but it bends the
+  path: over 200 frames BA is <!--r lab06.horizon.gain_pct.200-->28<!--/r-->&nbsp;% better, and the drift over 100 to 800&nbsp;m sees it.</li>
+</ul>
+
+<p>So a well-tuned PnP closes much of the gap on its own. Tightening its RANSAC threshold from 2
+to 0.5&nbsp;px took PnP alone on KITTI 00 from <!--r kitti00.pnp_2px.drift_pct-->2.37<!--/r-->&nbsp;% to <!--r kitti00.pnp.drift_pct-->1.70<!--/r-->&nbsp;%,
+<!--r kitti00.tuning_share_pct-->48<!--/r-->&nbsp;% of the way to bundle adjustment's <!--r kitti00.ba.drift_pct-->0.96<!--/r-->&nbsp;%. With bundle adjustment the
+same threshold makes no measurable difference: BA absorbs the front-end's choices. When you
+judge a back-end, compare it with the best front-end alone, over the horizon your robot cares
+about.</p>
+
+<h2>Lab 8: bundle adjustment by hand <span class="time">13 min</span></h2>
 
 <ol class="steps">
   <li><strong>Run</strong> the lab as it is:
 <pre><code>ros2 run twin_vo_labs lab08_bundle_adjustment</code></pre>
   <p class="expected">Expected: <code>[FAIL] projectStereo matches gtsam::StereoCamera</code>.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab08_bundle_adjustment/exercise.cpp"><code>course/labs/lab08_bundle_adjustment/exercise.cpp</code></a>.
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab08_bundle_adjustment/exercise.cpp"><code>course/labs/lab08_bundle_adjustment/exercise.cpp</code></a>.
   Write <code>projectStereo()</code> first: move the point into the camera frame with
   <code>T_w_c.transformTo()</code>, then module 1's equations. Then <code>refineWindow()</code>:
   prior on <var>X</var>(0), initial poses from PnP, one landmark per track seen at least twice
@@ -157,11 +191,9 @@ measurable difference.</p>
 
   <li><strong>Read</strong> the table. The translation error barely moves (about 27 cm both ways),
   but the rotation error drops in 10 of 12 windows, by 13 % on average (0.39° → 0.34°). That is
-  the whole story of BA in VO: a heading error is what turns into drift over a kilometre
-  (module 0), and BA's many-frame constraints pin the heading down. It is also the answer to
-  module 6's puzzle: a small heading error is invisible in one step and still small over 50, so the
-  RPE hardly changes, but it bends the whole path, and the drift over 100 to 800 m segments sees
-  it. BA leaves each step about as accurate as PnP made it; what it removes is the slow turn.</li>
+  the slow turn of <a href="#where-it-does-not-help">the previous section</a>, caught within 20
+  frames, and the answer to module 6's puzzle: BA leaves each step about as accurate as PnP made
+  it; what it removes is the heading error that bends the whole path over a kilometre.</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>
@@ -243,7 +275,7 @@ current pose, losing its history: 11 times on KITTI 00.</p>
 <p>The fix is a gate: before adding a sighting to a known landmark, project the landmark's current
 estimate into the predicted pose. If it lands more than 5 px from the measurement
 (<code>landmark_gate_px</code>), retire the landmark and start a new one from this frame's stereo
-depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from 1.20 % to 0.96 %.</p>
+depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from 1.20 % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
 
 <div class="box source">
   <span class="label">Primary source</span>

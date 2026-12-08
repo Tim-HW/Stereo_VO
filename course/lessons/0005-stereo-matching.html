@@ -108,7 +108,7 @@ scene that only one camera sees, such as the side of a car.</p>
 
 <p>twin_vo only needs depth at its ~700 features, not at every pixel, and it already has a
 sub-pixel tracker. So
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L30-L47"><code>StereoMatcher::match()</code></a>
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L30-L47" data-first="starting at the same pixel" data-last="z > config_.max_depth"><code>StereoMatcher::match()</code></a>
 runs KLT from the left image to the right one, starting at the same pixel, and back again,
 then applies four checks:</p>
 
@@ -129,7 +129,7 @@ Features that fail any test keep tracking, but have no depth in this frame.</p>
 <pre><code>ros2 run twin_vo_labs lab04_block_matching</code></pre>
   <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab04_block_matching/exercise.cpp"><code>course/labs/lab04_block_matching/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab04_block_matching/exercise.cpp"><code>course/labs/lab04_block_matching/exercise.cpp</code></a>
   and write the three functions: <code>rowCosts()</code> (SSD for each disparity, infinity when
   the window leaves the right image), <code>subpixelMinimum()</code> (the parabola above) and
   <code>isUnique()</code> (ignore the best cost's two neighbours when looking for the second best).</li>

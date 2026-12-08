@@ -1,0 +1,55 @@
+{
+  "_about": "Measured results quoted in the course and the README. Edit here, then run python3 course/tools/check_course.py --fix. Values are strings so they keep their digits.",
+  "kitti00": {
+    "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml; length from the ground truth",
+    "length_m": "3724.2",
+    "pnp": {
+      "drift_pct": "1.70",
+      "rot_deg_100m": "0.64",
+      "ate_m": "14.48",
+      "end_m": "23.59"
+    },
+    "ba": {
+      "drift_pct": "0.96",
+      "rot_deg_100m": "0.39",
+      "ate_m": "5.82",
+      "end_m": "9.50"
+    },
+    "pnp_2px": {
+      "drift_pct": "2.37",
+      "_about": "PnP only with RANSAC at 2 px, before pnp_only_ransac_px"
+    }
+  },
+  "lab06": {
+    "_about": "Printed by lab06_metrics part 2: KITTI 00 frames 0-1199",
+    "pnp": {
+      "ate_m": "10.76",
+      "rpe1_m": "0.022",
+      "rpe50_m": "0.580",
+      "drift_pct": "1.80"
+    },
+    "ba": {
+      "ate_m": "9.05",
+      "rpe1_m": "0.022",
+      "rpe50_m": "0.561",
+      "drift_pct": "1.24"
+    },
+    "horizon": {
+      "_about": "RPE (m) over 1, 10, 50, 200, 800 frames, same two runs",
+      "pnp": {
+        "1": "0.022",
+        "10": "0.160",
+        "50": "0.580",
+        "200": "2.388",
+        "800": "13.976"
+      },
+      "ba": {
+        "1": "0.022",
+        "10": "0.159",
+        "50": "0.561",
+        "200": "1.727",
+        "800": "9.598"
+      }
+    }
+  }
+}

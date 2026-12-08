@@ -120,7 +120,7 @@ gtsam::Values result = gtsam::LevenbergMarquardtOptimizer(graph, initial).optimi
 gtsam::Marginals(graph, result).marginalCovariance(X(i));</code></pre>
 
 <p>twin_vo builds the 3D version in
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L23-L34"><code>SlidingWindowBA</code></a>:
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L23-L34" data-first="1 px on (uL, uR, v)" data-last="prior_noise_ = gtsam::noiseModel::Diagonal::Sigmas"><code>SlidingWindowBA</code></a>:
 a tight prior on the first pose, and a <code>BetweenFactor&lt;Pose3&gt;</code> for each PnP motion
 with deliberately weak noise (0.05 rad, 0.3 m), "so the stereo factors do the real work".
 Module 8 adds those stereo factors. The <a href="https://gtsam.org/tutorials/intro.html">GTSAM
@@ -133,7 +133,7 @@ tutorial</a> walks through this API with the same kind of example.</p>
 <pre><code>ros2 run twin_vo_labs lab07_factor_graph</code></pre>
   <p class="expected">Expected: <code>[FAIL] initialGuess has one value per pose: 0 of 161</code>.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab07_factor_graph/exercise.cpp"><code>course/labs/lab07_factor_graph/exercise.cpp</code></a>.
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab07_factor_graph/exercise.cpp"><code>course/labs/lab07_factor_graph/exercise.cpp</code></a>.
   The problem: a robot drives four laps of a 10 m square in 1 m steps (poses <var>X</var>(0) to
   <var>X</var>(160)), with noisy odometry and six loop closures; the harness later adds a seventh, wrong one. Write
   <code>initialGuess()</code> first (chain the odometry: module 0 again), then

@@ -130,7 +130,7 @@ and the paragraph after it. This is the algorithm behind OpenCV's
 catches them with a <strong>forward-backward check</strong>: track every point from the previous
 image into the new one, then back again, and drop it if it does not land within 1 px of where it
 started. From
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L44-L51"><code>FeatureTracker::track()</code></a>:</p>
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L44-L51" data-first="cv::calcOpticalFlowPyrLK(" data-last="kMaxRoundTripError) continue;"><code>FeatureTracker::track()</code></a>:</p>
 
 <pre><code>cv::calcOpticalFlowPyrLK(prev_image, image, previous.points, forward, ...);  <span class="c">// 21 × 21 window, 3 levels</span>
 cv::calcOpticalFlowPyrLK(image, prev_image, forward, back, ...);
@@ -150,7 +150,7 @@ long-lived identity is what lets bundle adjustment tie many frames to the same 3
   <p class="expected">Expected: two <code>[FAIL]</code>s. The two "refuses" checks pass already,
   since an empty solver refuses everything.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab03_klt/exercise.cpp"><code>course/labs/lab03_klt/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab03_klt/exercise.cpp"><code>course/labs/lab03_klt/exercise.cpp</code></a>
   and write <code>solveFlow()</code>: build <var>G</var> and <var>b</var> from the window, compute
   the smaller eigenvalue of <var>G</var> / (number of pixels) in closed form, refuse below the
   threshold, else solve the 2 × 2 system. The harness provides everything else: gradients,

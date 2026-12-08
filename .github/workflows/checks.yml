@@ -1,0 +1,65 @@
+# Keep the course honest: its links and quoted results, and every lab against the reference
+# solutions. Runs on every push and pull request, since a change to twin_vo can break a lab.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  course:
+    name: Course links and results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 course/tools/check_course.py
+
+  labs:
+    name: Labs (exercises compile, solutions pass)
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (as docker/Dockerfile)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git software-properties-common zstd
+          add-apt-repository -y ppa:borglab/gtsam-release-4.3
+          apt-get update
+          apt-get install -y --no-install-recommends libgtsam-dev libboost-graph-dev \
+            libboost-random-dev libboost-serialization-dev libboost-program-options-dev \
+            libboost-timer-dev libboost-chrono-dev libmetis-dev libeigen3-dev libtbb-dev \
+            libopencv-dev ros-jazzy-cv-bridge
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # glass-core, for lab 10
+
+      # The labs read KITTI 00 frames 0-1199 (about 1 GB), fetched once from KITTI's server
+      - uses: actions/cache@v4
+        with:
+          path: doc/data/KITTI
+          key: kitti-00-0-1199-v1
+      - name: KITTI frames
+        run: python3 course/tools/fetch_kitti.py
+
+      - name: Build twin_vo and the labs with the reference solutions
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-select twin_vo twin_vo_labs \
+            --cmake-args -DCMAKE_BUILD_TYPE=Release -DLAB_SOLUTIONS=ON
+
+      - name: Build the students' exercises (they must compile as handed out)
+        run: |
+          source install/setup.bash
+          colcon build --packages-select twin_vo_labs --build-base /tmp/ex/build \
+            --install-base /tmp/ex/install --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+      - name: Run every lab
+        run: |
+          source install/setup.bash
+          course/tools/run_labs.sh

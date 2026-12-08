@@ -105,7 +105,7 @@ again in another image.<span class="sidenote-number"></span><span class="sidenot
 approach to corner detection</em></a>, arXiv 0810.2434: "<var>n</var> = 9 produces the best
 repeatability results".</span> That is FAST-9, the variant OpenCV uses by default and twin_vo
 calls in
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L32"><code>feature_tracker.cpp</code></a>
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L32" data-first="FastFeatureDetector::create(kFastThreshold"><code>feature_tracker.cpp</code></a>
 with <var>t</var> = 20:</p>
 
 <pre><code>detector_(cv::FastFeatureDetector::create(kFastThreshold, true))  <span class="c">// t = 20, non-max suppression on</span></code></pre>
@@ -129,7 +129,7 @@ one corner constrain the camera's rotation and translation poorly, much like a t
 on legs that are all on one side.</p>
 
 <p>twin_vo therefore spreads its features in
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L63-L82"><code>FeatureTracker::topUp()</code></a>:
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L63-L82" data-first="void FeatureTracker::topUp(" data-last="}"><code>FeatureTracker::topUp()</code></a>:
 strongest first, but never within 10 px of a feature it already has, nor within 8 px of the
 border. It only tops up when tracking has dropped below <code>features_min: 300</code>, back up to
 <code>features_max: 700</code>, so long tracks are kept rather than replaced.</p>
@@ -142,7 +142,7 @@ border. It only tops up when tracking has dropped below <code>features_min: 300<
   <p class="expected">Expected: <code>[FAIL]</code> lines (and one check that passes because an
   empty function rejects everything).</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab02_fast/exercise.cpp"><code>course/labs/lab02_fast/exercise.cpp</code></a>
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab02_fast/exercise.cpp"><code>course/labs/lab02_fast/exercise.cpp</code></a>
   and write <code>isFastCorner()</code>. The circle offsets <code>kCircle</code> and
   <code>kContiguous = 9</code> are in the header. Classify each circle pixel as brighter, darker
   or similar, then look for 9 in a row; the easy way to handle the wrap-around is to walk the

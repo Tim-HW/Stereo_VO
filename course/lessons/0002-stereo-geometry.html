@@ -75,7 +75,7 @@ camera frame (<var>x</var> right, <var>y</var> down, <var>z</var> forward), to t
 <p>The <strong>intrinsics</strong> are the focal lengths <var>f<sub>x</sub></var>,
 <var>f<sub>y</sub></var> (in pixels) and the principal point (<var>c<sub>x</sub></var>,
 <var>c<sub>y</sub></var>), where the optical axis meets the image. For KITTI's grayscale cameras
-twin_vo reads them from <a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/config/kitti.yaml"><code>config/kitti.yaml</code></a>:
+twin_vo reads them from <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/config/kitti.yaml"><code>config/kitti.yaml</code></a>:
 <var>f<sub>x</sub></var> = <var>f<sub>y</sub></var> = 718.856 px, <var>c<sub>x</sub></var> = 607.19,
 <var>c<sub>y</sub></var> = 185.22.<span class="sidenote-number"></span><span class="sidenote">They come
 from the rectified projection matrices in each sequence's <code>calib.txt</code>. The matrix's form
@@ -113,7 +113,7 @@ everything cancels except depth. The <strong>disparity</strong> is</p>
 
 <p>Near objects shift a lot between the images, far ones hardly at all. This one line is where
 stereo VO gets its metric scale, and it is in twin_vo as
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L46"><code>stereo_matcher.cpp</code></a>:</p>
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/stereo_matcher.cpp#L46" data-first="config_.fx * config_.baseline / disparity"><code>stereo_matcher.cpp</code></a>:</p>
 
 <pre><code>const double z = config_.fx * config_.baseline / disparity;</code></pre>
 
@@ -153,7 +153,7 @@ answer is exact, then compare them with twin_vo's own stereo matcher on a real i
 <pre><code>ros2 run twin_vo_labs lab01_stereo_depth</code></pre>
   <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
 
-  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/twin_VO/blob/main/course/labs/lab01_stereo_depth/exercise.cpp"><code>course/labs/lab01_stereo_depth/exercise.cpp</code></a>.
+  <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab01_stereo_depth/exercise.cpp"><code>course/labs/lab01_stereo_depth/exercise.cpp</code></a>.
   Fill in <code>depthFromDisparity()</code>, <code>backProject()</code> and
   <code>depthError()</code>. The projection equations are in the header,
   <code>exercise.hpp</code>; derive each answer from them, not from this page.</li>

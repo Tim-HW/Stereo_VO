@@ -3,7 +3,7 @@
 Ten 30-minute modules for robotics students, from the pinhole camera to stereo visual odometry
 with bundle adjustment, built on the real twin_vo code and KITTI.
 
-**Read it online:** <https://tim-hw.github.io/twin_VO/> (published from this folder by
+**Read it online:** <https://tim-hw.github.io/Stereo_VO/> (published from this folder by
 [.github/workflows/course.yml](../.github/workflows/course.yml)). Locally, open
 [index.html](index.html) in a browser.
 

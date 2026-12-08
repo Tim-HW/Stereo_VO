@@ -16,8 +16,8 @@ adjustment, running on real KITTI data.</p>
 
 <figure>
   <img src="assets/img/twin_vo.gif" alt="twin_vo on KITTI sequence 00: tracked stereo features and the estimated trajectory over ground truth on a street map">
-  <figcaption><a href="https://github.com/Tim-HW/twin_VO">twin_vo</a> on KITTI sequence 00:
-  0.96 % drift with no GPS, IMU or ground truth.</figcaption>
+  <figcaption><a href="https://github.com/Tim-HW/Stereo_VO">twin_vo</a> on KITTI sequence 00:
+  <!--r kitti00.ba.drift_pct-->0.96<!--/r--> % drift with no GPS, IMU or ground truth.</figcaption>
 </figure>
 
 <p>Each module takes about 30 minutes: a short recall quiz on earlier modules, ten minutes of
@@ -36,7 +36,7 @@ automatic checks, and an exit quiz. Every lab ends with something you can see or
   <tr><td>5</td><td><a href="lessons/0006-pnp-ransac.html"><strong>PnP + RANSAC</strong></a></td><td>Get the camera motion in metres; run a first full VO</td><td>Your RANSAC drives 359 m of KITTI</td></tr>
   <tr><td>6</td><td><a href="lessons/0007-measuring-vo.html"><strong>Measuring a VO</strong></a></td><td>Read ATE, RPE and KITTI drift, and what each hides</td><td>Score twin_vo with and without bundle adjustment</td></tr>
   <tr><td>7</td><td><a href="lessons/0008-factor-graphs.html"><strong>Factor graphs &amp; GTSAM</strong></a></td><td>Build and solve a small graph by hand, then with GTSAM</td><td>Loop closures, an outlier and a Huber kernel</td></tr>
-  <tr><td>8</td><td><a href="lessons/0009-bundle-adjustment.html"><strong>Sliding-window bundle adjustment</strong></a></td><td>Cut the drift by 40 %, and explain why</td><td>Stereo bundle adjustment on KITTI windows</td></tr>
+  <tr><td>8</td><td><a href="lessons/0009-bundle-adjustment.html"><strong>Sliding-window bundle adjustment</strong></a></td><td>Cut the drift by <!--r kitti00.drift_cut_pct-->44<!--/r--> %, and explain why</td><td>Stereo bundle adjustment on KITTI windows</td></tr>
   <tr><td>9</td><td><a href="lessons/0010-ros2-own-camera.html"><strong>ROS 2 and your own camera</strong></a></td><td>Run the live node and plan a real stereo rig</td><td>Calibration files and REP 103 frames</td></tr>
   <tr><td>10</td><td><a href="lessons/0011-inside-the-solver.html"><strong>Inside the solver</strong></a></td><td>Solve bundle adjustment's normal equations by hand, and see why solvers damp their steps</td><td>The Schur complement on KITTI, with glass-core</td></tr>
 </table>
@@ -44,10 +44,12 @@ automatic checks, and an exit quiz. Every lab ends with something you can see or
 <h2>Before you start</h2>
 <ul>
   <li><strong>Background:</strong> basic linear algebra (matrices, rotations) and C++. No computer vision needed.</li>
-  <li><strong>Setup:</strong> clone <a href="https://github.com/Tim-HW/twin_VO">the repository</a> with
+  <li><strong>Setup:</strong> clone <a href="https://github.com/Tim-HW/Stereo_VO">the repository</a> with
   <code>git clone --recursive</code> (lab 10 needs its glass-core submodule), open it in
-  its dev container, and download KITTI as the <a href="https://github.com/Tim-HW/twin_VO#data">README</a> explains
-  (or run <code>./run.sh</code>, which offers to download it).</li>
+  its dev container, and fetch the KITTI frames the labs read (about 600&nbsp;MB) with
+  <code>python3 course/tools/fetch_kitti.py</code>. The full dataset (22&nbsp;GB, to run twin_vo on
+  every sequence) is in the <a href="https://github.com/Tim-HW/Stereo_VO#data">README</a>, or
+  <code>./run.sh</code> offers to download it.</li>
   <li><strong>Labs</strong> live in <code>course/labs/</code>. You only ever edit <code>exercise.cpp</code>; the rest checks your work.</li>
 </ul>
 
