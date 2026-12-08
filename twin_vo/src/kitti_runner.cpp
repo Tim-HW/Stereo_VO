@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -167,8 +168,12 @@ int main(int argc, char** argv) {
             if ((i + 1) % 500 == 0 || i + 1 == n) {
                 const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
                 const gtsam::Point3 p = vo.pose().translation();
-                std::printf("  %5zu/%zu frames  %.1f fps  position (%.1f, %.1f, %.1f) m\n", i + 1, n,
+                std::printf("  %5zu/%zu frames  %.1f fps  position (%.1f, %.1f, %.1f) m", i + 1, n,
                             (i + 1) / s, p.x(), p.y(), p.z());
+                // 1-sigma position uncertainty: sqrt of the trace of the translation block
+                if (result.covariance)
+                    std::printf(" +- %.2f m", std::sqrt(result.covariance->block<3, 3>(3, 3).trace()));
+                std::printf("\n");
                 std::fflush(stdout);
             }
         }

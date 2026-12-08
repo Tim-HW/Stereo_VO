@@ -29,4 +29,9 @@ stereo_max_depth: 80.0
 smoother_lag_frames: 10
 pnp_min_inliers: 30
 max_stereo_factors: 150
+landmark_gate_px: 5.0       # retire a landmark that projects farther than this from a new sighting
+# The covariance from bundle adjustment alone is overconfident: on KITTI 00 and 08 the real
+# position error is 3-17x its sigma. 50 (sigma x 7) puts 11 of 19 checkpoints within 1 sigma
+# and 18 within 2. Set 1 for the raw bundle adjustment covariance.
+covariance_scale: 50.0
 bundle_adjustment: 1        # 0: PnP motion only, to see what bundle adjustment adds

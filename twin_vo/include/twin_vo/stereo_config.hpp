@@ -19,6 +19,10 @@ struct StereoConfig {
     int smoother_lag_frames = 10; // bundle adjustment window
     int pnp_min_inliers = 30;
     int max_stereo_factors = 150; // stereo observations added per frame
+    double landmark_gate_px = 5.0; // retire a landmark whose estimate projects farther than
+                                   // this from a new sighting (pixels, on uL, uR, v together)
+    double covariance_scale = 1.0; // multiplies the reported pose covariance: bundle adjustment
+                                   // alone is overconfident, see config/kitti.yaml
     bool bundle_adjustment = true; // false: PnP motion only (dead reckoning)
 
     // Optional map drawn behind the trajectory (absolute path, or empty)

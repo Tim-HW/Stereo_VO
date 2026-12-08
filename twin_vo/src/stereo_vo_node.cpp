@@ -3,6 +3,8 @@
 // In:  left/right images (sensor_msgs/Image or CompressedImage), paired by exact stamp
 //      optional ground truth (geometry_msgs/PoseStamped), only drawn for comparison
 // Out: nav_msgs/Odometry on ~/odometry and TF odom_frame -> camera_frame
+//      The pose covariance comes from bundle adjustment (left at zero when it is off);
+//      the twist covariance is not filled in.
 //
 // Frames: the odometry frame is the first camera frame, in the camera's optical
 // convention (x right, y down, z forward). Add a static transform to map it to the
@@ -22,6 +24,7 @@
 #include <sensor_msgs/msg/image.hpp>
 #include <tf2_ros/transform_broadcaster.h>
 
+#include <array>
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -164,7 +167,7 @@ private:
                 continue;
             }
             report(frame, result);
-            publish(f.header.stamp, result.pose, t);
+            publish(f.header.stamp, result, t);
             if (writer_) writer_->write(frame, result.pose);
             if (view_) {
                 view_->update(f.left, result, frame, findGroundTruth(t));
@@ -179,13 +182,30 @@ private:
             RCLCPP_WARN(get_logger(), "Frame %d: bundle adjustment restarted (%s)", frame,
                         r.smoother_error.substr(0, r.smoother_error.find('\n')).c_str());
         }
-        RCLCPP_DEBUG(get_logger(), "Frame %d: %zu features, %d stereo factors (%d new landmarks), "
+        RCLCPP_DEBUG(get_logger(), "Frame %d: %zu features, %d stereo factors (%d new landmarks, %d retired), "
                      "%d PnP inliers, step %.2f m, %.1f ms (smoother %.1f)", frame, r.features.size(),
-                     r.stereo_factors, r.new_landmarks, r.pnp_inliers, r.motion.translation().norm(),
+                     r.stereo_factors, r.new_landmarks, r.retired_landmarks, r.pnp_inliers, r.motion.translation().norm(),
                      r.total_ms, r.smoother_ms);
     }
 
-    void publish(const builtin_interfaces::msg::Time& stamp, const gtsam::Pose3& pose, int64_t t) {
+    // ROS pose covariance: row-major 6x6 over (x, y, z, rotation about x, y, z), all about the
+    // axes of the parent frame (odom_frame). GTSAM's is over (rotation, translation) in the
+    // camera frame: t_true = t + R dt and R_true = Exp(R dtheta) R, so both blocks turn by R.
+    static std::array<double, 36> rosPoseCovariance(const gtsam::Pose3& pose, const gtsam::Matrix6& cov) {
+        gtsam::Matrix6 A = gtsam::Matrix6::Zero();  // ROS order <- GTSAM order, rotated to odom
+        const gtsam::Matrix3 R = pose.rotation().matrix();
+        A.block<3, 3>(0, 3) = R;  // position <- translation
+        A.block<3, 3>(3, 0) = R;  // rotation <- rotation
+        const gtsam::Matrix6 ros = A * cov * A.transpose();
+        std::array<double, 36> out;
+        for (int i = 0; i < 6; ++i)
+            for (int j = 0; j < 6; ++j) out[6 * i + j] = 0.5 * (ros(i, j) + ros(j, i));
+        return out;
+    }
+
+    void publish(const builtin_interfaces::msg::Time& stamp, const twin_vo::FrameResult& result,
+                 int64_t t) {
+        const gtsam::Pose3& pose = result.pose;
         const gtsam::Point3 p = pose.translation();
         const gtsam::Quaternion q = pose.rotation().toQuaternion();
 
@@ -200,6 +220,7 @@ private:
         odom.pose.pose.orientation.x = q.x();
         odom.pose.pose.orientation.y = q.y();
         odom.pose.pose.orientation.z = q.z();
+        if (result.covariance) odom.pose.covariance = rosPoseCovariance(pose, *result.covariance);
 
         // Velocity in the camera frame, from the last two poses
         if (have_prev_ && t > prev_t_) {

@@ -25,13 +25,13 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 
 | Metric | Result |
 |---|---|
-| KITTI drift (100–800 m segments) | **1.20 %** translation, 0.54 deg/100 m rotation |
-| ATE RMSE (rigid alignment, no scale correction) | 6.8 m |
-| End-point error | 18.9 m (0.51 % of the path) |
-| Scale | 3714 m estimated vs 3724 m ground truth (0.997) |
+| KITTI drift (100–800 m segments) | **0.96 %** translation, 0.39 deg/100 m rotation |
+| ATE RMSE (rigid alignment, no scale correction) | 5.8 m |
+| End-point error | 9.5 m (0.25 % of the path) |
+| Scale | 3707 m estimated vs 3724 m ground truth (0.995) |
 | Speed | 30 frames/s offline; 24 ms per frame through ROS at 10 Hz |
 
-Through ROS the result is slightly worse (1.24 % drift) because the images travel as JPEG.
+Through ROS, where the images travel as JPEG, the result is about the same: 0.97 % drift.
 
 ## How it works
 
@@ -70,7 +70,9 @@ The same core runs in two programs: `kitti_runner` (offline, images from disk) a
    the camera's motion, in metres.
 4. **Bundle adjustment**: GTSAM's `IncrementalFixedLagSmoother` refines the last 10 frames and
    the landmarks they see. Each observation adds one stereo factor; a landmark joins the graph
-   once it has been matched in two frames.
+   once it has been matched in two frames. A landmark whose estimate no longer agrees with a new
+   sighting (`landmark_gate_px`) is retired, and the sighting starts a new landmark. The smoother
+   also gives the pose's covariance.
 
 ## Quick start
 
@@ -154,7 +156,17 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 
 The odometry frame is the first camera pose, in the optical convention (x right, y down,
 z forward). To use it on a vehicle, publish a static transform from the body frame to
-`camera_optical`. Pose covariance is not filled in yet.
+`camera_optical`.
+
+The pose covariance is the bundle adjustment's marginal covariance of the newest pose, about the
+axes of `odom_frame`. Like the drift, it grows with distance, and it shrinks again when the path
+returns towards the start. On its own it is overconfident: on KITTI the real position error is
+3–17 times the 1-sigma bundle adjustment reports, because the model assumes independent 1-pixel
+errors and marginalization makes the window overconfident. `covariance_scale` multiplies it to
+compensate. The 50 in `kitti.yaml` (sigma × 7) was fitted on sequences 00 and 08: it puts 11 of
+their 19 checkpoints within 1 sigma, as expected for a 3-D Gaussian, and 18 within 2 sigma. It is
+fitted on those same sequences, so check it on your own data before you trust it in a filter.
+The covariance is zero when bundle adjustment is off. The twist covariance is not filled in.
 
 ## Configuration
 
@@ -170,6 +182,8 @@ stereo_max_depth: 80.0          # metres; farther points are not used
 smoother_lag_frames: 10         # bundle adjustment window
 pnp_min_inliers: 30
 max_stereo_factors: 150         # stereo observations added per frame (bounds the smoother's cost)
+landmark_gate_px: 5.0           # retire a landmark that projects farther than this from a new sighting
+covariance_scale: 50.0          # multiplies the reported pose covariance (1 = raw bundle adjustment)
 
 trajectory_background: "osm_kitti00.yaml"   # map behind the trajectory window
 ```
@@ -229,7 +243,7 @@ To see what bundle adjustment adds, run `kitti_runner` with `--no-ba` (or set
 | | KITTI drift | ATE RMSE | End-point error |
 |---|---|---|---|
 | PnP only (`--no-ba`) | 2.37 %, 0.94 deg/100 m | 25.3 m | 54.0 m |
-| PnP + bundle adjustment | **1.20 %**, 0.54 deg/100 m | **6.8 m** | **18.9 m** |
+| PnP + bundle adjustment | **0.96 %**, 0.39 deg/100 m | **5.8 m** | **9.5 m** |
 
 `twin_vo_core` does not depend on ROS. To use it in another program:
 
@@ -251,10 +265,16 @@ from the `FrameResult`.
 **`c++: fatal error: Killed signal terminated program cc1plus`**: the compiler ran out of
 memory. Build with `MAKEFLAGS=-j2` (or `-j1`).
 
-**`bundle adjustment restarted (Indeterminant linear system ...)`**: GTSAM could not solve the window,
-usually around one landmark or the oldest pose. The VO restarts the window from the current
-pose and carries on, and the trajectory stays continuous. About 7 times on sequence 00; the
-cause is not yet found.
+**`bundle adjustment restarted (indeterminant linear system near ...)`**: GTSAM's Cholesky
+factorization failed on the window. The VO restarts the window from the current pose and keeps
+the last covariance, so the trajectory stays continuous. It no longer happens on sequences 00 and
+08. It used to happen about 11 times per sequence, for this reason: a landmark tracked for much
+longer than the window keeps, in its marginalized prior, the poor depth it had when first seen far
+away; new sightings cannot correct it, and it drifts onto a camera's image plane, where its
+Jacobians blow up. Together with distant landmarks, whose depth is barely constrained, this made
+the window too ill-conditioned for Cholesky (condition number around 10^12). `landmark_gate_px`
+retires such landmarks. If you see the message on your own data, lower `landmark_gate_px` or
+`stereo_max_depth`.
 
 **`VO is falling behind: N frames dropped`** (ROS): frames arrive faster than they are
 processed. Dropped frames make tracking harder and accuracy worse. Lower `fps`, or reduce

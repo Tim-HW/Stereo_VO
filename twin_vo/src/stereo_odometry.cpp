@@ -79,6 +79,8 @@ FrameResult StereoOdometry::process(const cv::Mat& left, const cv::Mat& right) {
         estimate = update.pose;
         result.stereo_factors = update.stereo_factors;
         result.new_landmarks = update.new_landmarks;
+        result.retired_landmarks = update.retired_landmarks;
+        result.covariance = config_.covariance_scale * update.covariance;
         result.smoother_error = update.error;
     }
     result.smoother_ms = millisecondsSince(t_ba);

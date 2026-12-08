@@ -81,7 +81,7 @@ gtsam::Pose3 pose = smoother.calculateEstimate&lt;gtsam::Pose3&gt;(X(k));</code>
 <h2>Common errors</h2>
 <table>
   <tr><th>Message or symptom</th><th>Usual cause</th></tr>
-  <tr><td><code>IndeterminateSystemException</code> (older name: <code>IndeterminantLinearSystemException</code>)</td><td>A variable is not constrained enough: no prior fixing the world frame, or a landmark seen only once. twin_vo restarts its window when this happens.</td></tr>
+  <tr><td><code>IndeterminateSystemException</code> (older name: <code>IndeterminantLinearSystemException</code>)</td><td>A variable is not constrained enough: no prior fixing the world frame, or a landmark seen only once. Or the system is constrained but so badly conditioned that Cholesky breaks down (<a href="../lessons/0009-bundle-adjustment.html#window-breaks">module 8</a>). twin_vo restarts its window when this happens.</td></tr>
   <tr><td><code>ValuesKeyDoesNotExist</code></td><td>A factor uses a key with no initial value, or one already marginalised.</td></tr>
   <tr><td>Result equals the initial guess</td><td>Nothing in the graph disagrees with it (e.g. only a chain of between factors).</td></tr>
   <tr><td>One measurement bends everything</td><td>An outlier without a robust kernel.</td></tr>

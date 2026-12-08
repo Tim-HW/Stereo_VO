@@ -10,6 +10,7 @@
 #include <opencv2/core.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,11 @@ namespace twin_vo {
 // What happened in one frame: the pose, plus what a viewer or logger may want to show.
 struct FrameResult {
     gtsam::Pose3 pose;                  // camera-to-world; world = first camera frame
+    // Covariance of pose from bundle adjustment: rotation (rad) then translation (m), as a
+    // perturbation in the camera frame (pose * Exp(delta), GTSAM's Pose3 convention).
+    // Grows with distance travelled, like the drift. Multiplied by covariance_scale.
+    // None when bundle adjustment is off.
+    std::optional<gtsam::Matrix6> covariance;
     gtsam::Pose3 motion;                // final motion since the previous frame
 
     std::vector<cv::Point2f> features;  // tracked features in the left image
@@ -25,6 +31,7 @@ struct FrameResult {
 
     int stereo_factors = 0;             // stereo observations added to the graph
     int new_landmarks = 0;
+    int retired_landmarks = 0;          // disagreed with a new sighting, see SlidingWindowBA
     int pnp_inliers = 0;
     bool pnp_failed = false;            // motion came from the constant-velocity model
     std::string smoother_error;         // non-empty if the window was restarted

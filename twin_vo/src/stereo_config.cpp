@@ -27,6 +27,8 @@ StereoConfig StereoConfig::load(const std::string& path) {
     c.smoother_lag_frames = static_cast<int>(number("smoother_lag_frames", c.smoother_lag_frames));
     c.pnp_min_inliers = static_cast<int>(number("pnp_min_inliers", c.pnp_min_inliers));
     c.max_stereo_factors = static_cast<int>(number("max_stereo_factors", c.max_stereo_factors));
+    c.landmark_gate_px = number("landmark_gate_px", c.landmark_gate_px);
+    c.covariance_scale = number("covariance_scale", c.covariance_scale);
     c.bundle_adjustment = number("bundle_adjustment", 1.0) != 0.0;
 
     // The background path is relative to the config file

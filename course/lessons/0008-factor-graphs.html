@@ -120,7 +120,7 @@ gtsam::Values result = gtsam::LevenbergMarquardtOptimizer(graph, initial).optimi
 gtsam::Marginals(graph, result).marginalCovariance(X(i));</code></pre>
 
 <p>twin_vo builds the 3D version in
-<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L17-L28"><code>SlidingWindowBA</code></a>:
+<a href="https://github.com/Tim-HW/twin_VO/blob/main/twin_vo/src/backend/sliding_window_ba.cpp#L23-L34"><code>SlidingWindowBA</code></a>:
 a tight prior on the first pose, and a <code>BetweenFactor&lt;Pose3&gt;</code> for each PnP motion
 with deliberately weak noise (0.05 rad, 0.3 m), "so the stereo factors do the real work".
 Module 8 adds those stereo factors. The <a href="https://gtsam.org/tutorials/intro.html">GTSAM

@@ -16,7 +16,7 @@
 
 <p class="kicker">Module 6 · 30 minutes</p>
 <h1>Measuring a VO</h1>
-<p class="subtitle">"1.2 % drift" and "ATE 6.8 m" describe the same run. What each number
+<p class="subtitle">"0.96 % drift" and "ATE 5.8 m" describe the same run. What each number
 measures, what it hides, and which one to quote.</p>
 
 <div class="plan">
@@ -95,7 +95,7 @@ Autonomous Driving? The KITTI Vision Benchmark Suite</em></a>, CVPR 2012, sectio
 segment lengths are on the <a href="https://www.cvlibs.net/datasets/kitti/eval_odometry.php">odometry
 benchmark page</a>.</span> The paper's reason for not using the end-point error: "rotational errors
 earlier in the sequence lead to larger end-point errors". This is the number twin_vo quotes:
-1.20 % on sequence 00.</p>
+0.96 % on sequence 00.</p>
 
 <div class="sim" data-sim="metrics"></div>
 
@@ -110,7 +110,8 @@ earlier in the sequence lead to larger end-point errors". This is the number twi
 </table>
 
 <p>So quote more than one. A VO that is smooth step by step (low RPE at Δ = 1) can still drift
-badly, and a VO with low drift can be jumpy. Lab 6 shows exactly this with twin_vo.</p>
+badly, and a VO with low drift can be jumpy. Lab 6 shows the first case with twin_vo: two runs
+with the same step error and very different drift.</p>
 
 <h2>Lab 6: three metrics, two VOs <span class="time">15 min</span></h2>
 
@@ -133,9 +134,9 @@ badly, and a VO with low drift can be jumpy. Lab 6 shows exactly this with twin_
   <li><strong>Read</strong> the table. You should see something like:
 <pre><code>                               ATE   RPE 1 frame  RPE 50 frames  KITTI drift
 PnP only (--no-ba)         12.80 m       0.022 m        0.578 m       2.25 %
-PnP + bundle adjustment    10.15 m       0.035 m        0.591 m       1.33 %</code></pre>
-  Bundle adjustment cuts the drift by 40 %, yet its 1-frame RPE is <em>worse</em>. Write down a
-  guess why; module 8 answers it.</li>
+PnP + bundle adjustment     9.05 m       0.022 m        0.561 m       1.24 %</code></pre>
+  Bundle adjustment cuts the drift by 45 %, yet the 1-frame RPE does not move and the 50-frame
+  RPE barely does. Write down a guess why; module 8 answers it.</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>
@@ -176,7 +177,7 @@ PnP + bundle adjustment    10.15 m       0.035 m        0.591 m       1.33 %</co
     <button>B has no heading error at all</button>
   </div>
   <p class="feedback">A low step error means little jitter; a high drift means small errors that
-  add up the same way, typically a heading or scale bias. This is twin_vo without BA vs with it.</p>
+  add up the same way, typically a heading or scale bias.</p>
 </div>
 
 <div class="quiz" data-answer="2">
