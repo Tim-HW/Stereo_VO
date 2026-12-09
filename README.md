@@ -20,7 +20,7 @@ No GPS, no IMU, no ground truth.
 [Configuration](#%EF%B8%8F-configuration) ·
 [Troubleshooting](#-troubleshooting)
 
-<img src="course/assets/img/twin_vo.gif" alt="Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)" width="85%"/>
+<img src="course/assets/img/twin_vo.gif" alt="Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)" width="600"/>
 
 <sub>KITTI sequence 00, first 1600 frames (1.2 km) at 16× real time. <b>Top:</b> tracked features, blue with
 stereo depth, yellow in the left image only. <b>Bottom:</b> the estimate (red) against ground truth
