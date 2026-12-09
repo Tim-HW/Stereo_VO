@@ -169,6 +169,24 @@ WindowUpdate SlidingWindowBA::addFrame(int k, const gtsam::Pose3& predicted,
     return out;
 }
 
+WindowState SlidingWindowBA::window() const {
+    WindowState w;
+    if (!smoother_) return w;
+    std::vector<bool> seen(next_landmark_id_, false);  // by landmark id: in the newest frame
+    for (const auto& [track, id] : track_landmark_) seen[id] = true;
+    const gtsam::Values values = smoother_->calculateEstimate();
+    for (const gtsam::Key key : values.keys()) {  // sorted: X(k) oldest first
+        const gtsam::Symbol symbol(key);
+        if (symbol.chr() == 'x') {
+            w.poses.push_back(values.at<gtsam::Pose3>(key));
+        } else if (symbol.chr() == 'l') {
+            w.landmarks.push_back(values.at<gtsam::Point3>(key));
+            w.seen_now.push_back(seen[symbol.index()]);
+        }
+    }
+    return w;
+}
+
 gtsam::Matrix6 SlidingWindowBA::marginalCovariance(gtsam::Key pose) const {
     // The Bayes tree holds the square-root information R of the window (H = R^T R), so the
     // covariance is R^-1 R^-T and the pose's block of it is Z^T Z, with R^T Z = E the columns

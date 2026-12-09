@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace twin_vo {
 
@@ -25,6 +26,13 @@ struct WindowUpdate {
     int new_landmarks = 0;
     int retired_landmarks = 0;   // landmarks that disagreed with a new sighting
     std::string error;           // non-empty if the window had to be restarted
+};
+
+// What the window holds now, for display: its poses (oldest first) and landmarks
+struct WindowState {
+    std::vector<gtsam::Pose3> poses;
+    std::vector<gtsam::Point3> landmarks;
+    std::vector<bool> seen_now;  // per landmark: observed in the newest frame
 };
 
 // Lesson 4: bundle adjustment over a sliding window, with GTSAM.
@@ -57,6 +65,10 @@ public:
     WindowUpdate addFrame(int k, const gtsam::Pose3& predicted,
                           const std::optional<gtsam::Pose3>& motion, const Features& features,
                           const StereoMatches& stereo);
+
+    // The current estimate of every pose and landmark in the window. Not needed by the VO:
+    // it costs one pass over the window, so call it only when something will show it.
+    WindowState window() const;
 
 private:
     // Marginal covariance of a pose of the window, from the smoother's Bayes tree.

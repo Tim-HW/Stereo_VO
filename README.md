@@ -117,6 +117,7 @@ first), builds the code and launches the stereo VO with its windows.
 ```bash
 ./run.sh                          # sequence 00
 ./run.sh sequence:=05 fps:=5.0    # any launch argument
+./run.sh rviz:=true               # also the 3D view in RViz
 ```
 
 ### For development
@@ -169,7 +170,20 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 | `fps` | `10.0` | Playback rate |
 | `ground_truth` | `true` | Publish ground truth (drawn for comparison only) |
 | `display` | `true` | OpenCV windows |
+| `rviz` | `false` | RViz 3D view: see below |
 | `trajectory_output` | `~/ros2_ws/results/stereo_<seq>.txt` | Estimated poses for `evaluate_kitti.py` |
+
+### In 3D: RViz
+
+```bash
+ros2 launch twin_vo kitti_stereo_vo.launch.py rviz:=true
+```
+
+A chase camera follows the car through the bundle adjustment window as it slides. The window's
+landmarks are **blue** when this frame sees them and **grey** when only older frames of the
+window do. Its cameras are **orange**, the newest **red**. The estimated path is red, ground truth
+green. Landmarks appear once matched in two frames, and disappear when they leave the window or
+fail the `landmark_gate_px` check. The **Views** panel also has a top-down view.
 
 ## 🔌 ROS 2 interface: `stereo_vo_node`
 
@@ -179,6 +193,11 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 | **In** (optional) | `ground_truth_topic` | `geometry_msgs/PoseStamped`, only drawn |
 | **Out** | `~/odometry` (`/stereo_vo/odometry`) | `nav_msgs/Odometry`: pose, and velocity in the camera frame |
 | **Out** | TF | `odom_frame` → `camera_frame` |
+| **Out** (for RViz) | `~/path`, `~/ground_truth_path` | `nav_msgs/Path` |
+| **Out** (for RViz) | `~/landmarks` | `sensor_msgs/PointCloud2`: the window's landmarks, blue if seen in this frame |
+| **Out** (for RViz) | `~/window` | `visualization_msgs/MarkerArray`: the window's cameras as frustums |
+
+The RViz topics cost nothing while nobody subscribes.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -310,6 +329,7 @@ twin_vo/
 │   └── kitti_reader_node.cpp        KITTI → ROS topics
 ├── config/                          camera config, map background
 ├── launch/                          kitti_stereo_vo.launch.py
+├── rviz/                            twin_vo.rviz: the 3D view
 └── python/                          evaluation, map builder
 course/                              lessons, labs and simulators: see course/README.md
 ```

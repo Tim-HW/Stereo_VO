@@ -1,0 +1,99 @@
+# twin_vo in 3D: ros2 launch twin_vo kitti_stereo_vo.launch.py rviz:=true
+#   red        the estimated path, and the newest camera
+#   green      ground truth
+#   orange     the other cameras of the bundle adjustment window
+#   blue/grey  the window's landmarks: seen in this frame / only by older frames of the window
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Help Height: 0
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Ground (10 m)
+      Enabled: true
+      Reference Frame: map
+      Plane: XY
+      Cell Size: 10
+      Plane Cell Count: 200
+      Offset: {X: 0, Y: 0, Z: -1.65}   # KITTI's camera is 1.65 m above the road
+      Color: 120; 120; 124
+      Alpha: 0.35
+      Line Style: {Value: Lines}
+      Value: true
+    - Class: rviz_default_plugins/Path
+      Name: Ground truth
+      Enabled: true
+      Topic: {Value: /stereo_vo/ground_truth_path, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Color: 0; 170; 0
+      Line Style: Billboards
+      Line Width: 0.4
+      Alpha: 1
+      Value: true
+    - Class: rviz_default_plugins/Path
+      Name: Estimate
+      Enabled: true
+      Topic: {Value: /stereo_vo/path, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Color: 230; 0; 0
+      Line Style: Billboards
+      Line Width: 0.4
+      Alpha: 1
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Window landmarks
+      Enabled: true
+      Topic: {Value: /stereo_vo/landmarks, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Color Transformer: RGB8
+      Style: Spheres
+      Size (m): 0.35
+      Alpha: 1
+      Decay Time: 0
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Window cameras
+      Enabled: true
+      Topic: {Value: /stereo_vo/window, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Left camera
+      Enabled: true
+      Topic: {Value: /kitti/camera/image_raw, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Normalize Range: false
+      Value: true
+  Global Options:
+    Background Color: 30; 32; 38
+    Fixed Frame: map
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/ThirdPersonFollower
+      Name: Chase
+      Target Frame: camera_link
+      Focal Point: {X: 6, Y: 0, Z: 0}
+      Distance: 32
+      Pitch: 0.35
+      Yaw: 3.1416
+      Near Clip Distance: 0.01
+      Value: ThirdPersonFollower (rviz_default_plugins)
+    Saved:
+      - Class: rviz_default_plugins/TopDownOrtho
+        Name: Top down
+        Target Frame: map
+        Scale: 2.5
+        X: 0
+        Y: 0
+        Angle: 0
+        Value: TopDownOrtho (rviz_default_plugins)
+Window Geometry:
+  Width: 1600
+  Height: 950
+  Left camera:
+    collapsed: false
