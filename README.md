@@ -179,6 +179,8 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 ros2 launch twin_vo kitti_stereo_vo.launch.py rviz:=true
 ```
 
+<p align="center"><img src="course/assets/img/twin_vo_rviz.gif" alt="twin_vo in RViz on KITTI 00: a chase camera follows the newest camera (red) and the bundle adjustment window's cameras (orange) through blue and grey landmarks, with the left camera image inset" width="600"/></p>
+
 A chase camera follows the car through the bundle adjustment window as it slides. The window's
 landmarks are **blue** when this frame sees them and **grey** when only older frames of the
 window do. Its cameras are **orange**, the newest **red**. The estimated path is red, ground truth

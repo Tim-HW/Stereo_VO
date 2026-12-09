@@ -77,8 +77,8 @@ Visualization Manager:
       Class: rviz_default_plugins/ThirdPersonFollower
       Name: Chase
       Target Frame: camera_link
-      Focal Point: {X: 6, Y: 0, Z: 0}
-      Distance: 32
+      Focal Point: {X: 2, Y: 0, Z: 0}
+      Distance: 38
       Pitch: 0.35
       Yaw: 3.1416
       Near Clip Distance: 0.01
