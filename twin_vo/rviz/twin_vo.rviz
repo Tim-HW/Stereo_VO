@@ -3,6 +3,7 @@
 #   green      ground truth
 #   orange     the other cameras of the bundle adjustment window
 #   blue/grey  the window's landmarks: seen in this frame / only by older frames of the window
+#   Left camera: features coloured by stereo depth (red near, blue far), hollow grey without depth
 Panels:
   - Class: rviz_common/Displays
     Name: Displays
@@ -60,7 +61,7 @@ Visualization Manager:
     - Class: rviz_default_plugins/Image
       Name: Left camera
       Enabled: true
-      Topic: {Value: /kitti/camera/image_raw, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
+      Topic: {Value: /stereo_vo/features, Depth: 1, Durability Policy: Volatile, Reliability Policy: Reliable, History Policy: Keep Last}
       Normalize Range: false
       Value: true
   Global Options:

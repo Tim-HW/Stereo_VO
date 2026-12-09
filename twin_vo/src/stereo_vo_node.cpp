@@ -8,6 +8,7 @@
 //        ~/landmarks                   sensor_msgs/PointCloud2 of the bundle adjustment window's
 //                                      landmarks: blue if seen in this frame, grey otherwise
 //        ~/window                      visualization_msgs/MarkerArray: the window's cameras
+//        ~/features                    sensor_msgs/Image: the left image, features coloured by depth
 //      The pose covariance comes from bundle adjustment (left at zero when it is off);
 //      the twist covariance is not filled in.
 //
@@ -25,6 +26,7 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <nav_msgs/msg/path.hpp>
 #include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/compressed_image.hpp>
 #include <sensor_msgs/msg/image.hpp>
@@ -33,7 +35,9 @@
 #include <tf2_ros/transform_broadcaster.h>
 #include <visualization_msgs/msg/marker_array.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <condition_variable>
 #include <deque>
 #include <map>
@@ -59,6 +63,8 @@ public:
 
         const auto config = twin_vo::StereoConfig::load(calib);
         frustum_half_ = {config.cx / config.fx, config.cy / config.fy};
+        fx_baseline_ = config.fx * config.baseline;
+        max_depth_ = config.max_depth;
         vo_ = std::make_unique<twin_vo::StereoOdometry>(config);
         if (display) view_ = std::make_unique<twin_vo::TrajectoryView>(config.trajectory_background);
         if (!trajectory_output.empty()) {
@@ -72,6 +78,7 @@ public:
         gt_path_pub_ = create_publisher<nav_msgs::msg::Path>("~/ground_truth_path", 1);
         landmarks_pub_ = create_publisher<sensor_msgs::msg::PointCloud2>("~/landmarks", 1);
         window_pub_ = create_publisher<visualization_msgs::msg::MarkerArray>("~/window", 1);
+        features_pub_ = create_publisher<sensor_msgs::msg::Image>("~/features", 1);
         path_.header.frame_id = gt_path_.header.frame_id = odom_frame_;
 
         const auto qos = rclcpp::SensorDataQoS().keep_last(20);
@@ -185,6 +192,11 @@ private:
             publish(f.header.stamp, result, t);
             const auto ground_truth = findGroundTruth(t);
             publishForRviz(f.header.stamp, result, ground_truth);
+            if (features_pub_->get_subscription_count() > 0) {
+                std_msgs::msg::Header h = f.header;
+                h.frame_id = camera_frame_;
+                features_pub_->publish(*cv_bridge::CvImage(h, "bgr8", drawFeatures(f.left, result)).toImageMsg());
+            }
             if (writer_) writer_->write(frame, result.pose);
             if (view_) {
                 view_->update(f.left, result, frame, ground_truth);
@@ -275,6 +287,62 @@ private:
         m.y = p.y();
         m.z = p.z();
         return m;
+    }
+
+    // Depth -> position on the colour scale, 0 (far) to 1 (near). Logarithmic: KITTI's features
+    // lie between about 5 and 60 m, and each doubling of depth gets the same share of colours.
+    static constexpr double kNearestDepth = 4.0;  // metres, the red end of the scale
+    double depthScale(double z) const {
+        return std::clamp(std::log(max_depth_ / z) / std::log(max_depth_ / kNearestDepth), 0.0, 1.0);
+    }
+
+    // Near is red, far is blue (turbo, without its darkest end, which vanishes on asphalt)
+    cv::Scalar depthColour(double z) const {
+        static const cv::Mat lut = [] {
+            cv::Mat ramp(1, 256, CV_8UC1), colours;
+            for (int i = 0; i < 256; ++i) ramp.at<uchar>(i) = static_cast<uchar>(i);
+            cv::applyColorMap(ramp, colours, cv::COLORMAP_TURBO);
+            return colours;
+        }();
+        const cv::Vec3b c = lut.at<cv::Vec3b>(0, 30 + static_cast<int>(depthScale(z) * 225.0));
+        return {static_cast<double>(c[0]), static_cast<double>(c[1]), static_cast<double>(c[2])};
+    }
+
+    // The left image with its features: filled and coloured by depth when matched in the right
+    // image, hollow grey when not. A depth scale on the right.
+    cv::Mat drawFeatures(const cv::Mat& left, const twin_vo::FrameResult& r) const {
+        cv::Mat img;
+        cv::cvtColor(left, img, cv::COLOR_GRAY2BGR);
+        for (size_t i = 0; i < r.features.size(); ++i) {
+            const float disparity = r.features[i].x - r.right_u[i];
+            if (std::isnan(r.right_u[i]) || disparity <= 0.0f) {
+                cv::circle(img, r.features[i], 4, cv::Scalar(170, 170, 170), 1, cv::LINE_AA);
+                continue;
+            }
+            cv::circle(img, r.features[i], 4, depthColour(fx_baseline_ / disparity), -1, cv::LINE_AA);
+            cv::circle(img, r.features[i], 4, cv::Scalar(0, 0, 0), 1, cv::LINE_AA);
+        }
+
+        // Depth scale: a vertical bar, near at the top
+        const int bar_w = 14, top = 34, bottom = img.rows - 14, x = img.cols - 78;
+        cv::Mat panel = img(cv::Rect(x - 10, top - 26, img.cols - x + 10, bottom - top + 36));
+        cv::Mat dark(panel.size(), panel.type(), cv::Scalar(30, 24, 17));
+        cv::addWeighted(panel, 0.25, dark, 0.75, 0.0, panel);
+        cv::putText(img, "depth", {x - 2, top - 10}, cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
+        auto y_of = [&](double z) { return cvRound(bottom - depthScale(z) * (bottom - top)); };
+        for (int y = top; y <= bottom; ++y) {
+            const double t = static_cast<double>(bottom - y) / (bottom - top);
+            cv::line(img, {x, y}, {x + bar_w, y},
+                     depthColour(max_depth_ * std::pow(kNearestDepth / max_depth_, t)));
+        }
+        for (const double z : {5.0, 10.0, 20.0, 40.0, 80.0}) {
+            if (z > max_depth_) continue;
+            const int y = y_of(z);
+            cv::line(img, {x + bar_w, y}, {x + bar_w + 4, y}, cv::Scalar(255, 255, 255));
+            cv::putText(img, std::to_string(static_cast<int>(z)) + " m", {x + bar_w + 7, y + 5},
+                        cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
+        }
+        return img;
     }
 
     void publishForRviz(const builtin_interfaces::msg::Time& stamp, const twin_vo::FrameResult& result,
@@ -379,6 +447,8 @@ private:
     rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr path_pub_, gt_path_pub_;
     rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr landmarks_pub_;
     rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr window_pub_;
+    rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr features_pub_;
+    double fx_baseline_ = 0.0, max_depth_ = 80.0;  // depth = fx_baseline_ / disparity
     nav_msgs::msg::Path path_, gt_path_;
     std::array<double, 2> frustum_half_{};  // image half-width and half-height at 1 m depth
 

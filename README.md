@@ -20,11 +20,11 @@ No GPS, no IMU, no ground truth.
 [Configuration](#%EF%B8%8F-configuration) ·
 [Troubleshooting](#-troubleshooting)
 
-<img src="course/assets/img/twin_vo.gif" alt="Twin VO on KITTI sequence 00: stereo features (top) and the estimated trajectory in red over ground truth in green (bottom)" width="600"/>
+<img src="course/assets/img/twin_vo_rviz.gif" alt="twin_vo in RViz on KITTI 00: a chase camera follows the newest camera (red) and the bundle adjustment window's cameras (orange) through blue and grey landmarks, with the left camera image inset" width="600"/>
 
-<sub>KITTI sequence 00, first 1600 frames (1.2 km) at 16× real time. <b>Top:</b> tracked features, blue with
-stereo depth, yellow in the left image only. <b>Bottom:</b> the estimate (red) against ground truth
-(green), drawn on OpenStreetMap.</sub>
+<sub>KITTI sequence 00 in RViz, at 7.5× real time. The newest camera (red) and the bundle adjustment
+window's cameras (orange) move through the window's landmarks: <b>blue</b> when seen in this frame,
+<b>grey</b> when seen only by older frames of the window. Ground truth in green.</sub>
 
 </div>
 
@@ -179,8 +179,6 @@ Features window and a top-down Trajectory window on an OpenStreetMap background.
 ros2 launch twin_vo kitti_stereo_vo.launch.py rviz:=true
 ```
 
-<p align="center"><img src="course/assets/img/twin_vo_rviz.gif" alt="twin_vo in RViz on KITTI 00: a chase camera follows the newest camera (red) and the bundle adjustment window's cameras (orange) through blue and grey landmarks, with the left camera image inset" width="600"/></p>
-
 A chase camera follows the car through the bundle adjustment window as it slides. The window's
 landmarks are **blue** when this frame sees them and **grey** when only older frames of the
 window do. Its cameras are **orange**, the newest **red**. The estimated path is red, ground truth
@@ -198,6 +196,7 @@ fail the `landmark_gate_px` check. The **Views** panel also has a top-down view.
 | **Out** (for RViz) | `~/path`, `~/ground_truth_path` | `nav_msgs/Path` |
 | **Out** (for RViz) | `~/landmarks` | `sensor_msgs/PointCloud2`: the window's landmarks, blue if seen in this frame |
 | **Out** (for RViz) | `~/window` | `visualization_msgs/MarkerArray`: the window's cameras as frustums |
+| **Out** (for RViz) | `~/features` | `sensor_msgs/Image`: the left image, features coloured by stereo depth (log scale, red near, blue far), hollow grey without depth |
 
 The RViz topics cost nothing while nobody subscribes.
 
