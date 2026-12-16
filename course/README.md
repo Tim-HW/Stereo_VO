@@ -1,6 +1,6 @@
 # Stereo VO with twin_vo: the course
 
-Ten 30-minute modules for robotics students, from the pinhole camera to stereo visual odometry
+Eleven 30-minute modules (0 to 10) for robotics students, from the pinhole camera to stereo visual odometry
 with bundle adjustment, built on the real twin_vo code and KITTI.
 
 **Read it online:** <https://tim-hw.github.io/Stereo_VO/> (published from this folder by
@@ -13,6 +13,7 @@ with bundle adjustment, built on the real twin_vo code and KITTI.
 | [reference/](reference/) | Notation, glossary and cheat sheets |
 | [labs/](labs/) | C++ exercises (ROS 2 package `twin_vo_labs`): students edit `exercise.cpp` only |
 | [assets/](assets/) | Shared stylesheet, quiz widget, simulators, images |
+| [next-steps.html](next-steps.html) | After the course: what real systems add, and where to read about it |
 
 ## Labs
 

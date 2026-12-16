@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where to go next · Stereo VO with twin_vo</title>
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="top"><a href="index.html">Stereo VO with twin_vo</a> · After the course</nav>
+
+<p class="kicker">After the course</p>
+<h1>Where to go next</h1>
+<p class="subtitle">twin_vo is one point in a large field. What real systems add to it, which of
+them you will meet on a robot, and where each one builds on what you have done.</p>
+
+<p>You have built a stereo VO: a feature front-end (modules 2–4), motion from PnP (module 5) and a
+sliding-window bundle adjustment (modules 7–8, opened up in module 10). Most systems you will
+meet are this core plus one or more of the extensions below. They were left out of the course on
+purpose, to keep each module to 30 minutes, not because they matter less. For the whole map, read
+Cadena et al., <a href="https://arxiv.org/abs/1606.05830"><em>Past, Present, and Future of
+Simultaneous Localization and Mapping</em></a>, IEEE T-RO 2016.</p>
+
+<table class="wide">
+  <tr><th>If your robot…</th><th>Look at</th><th>Builds on</th></tr>
+  <tr><td>has an IMU (most drones, phones, headsets and many ground robots)</td><td><a href="#imu">Visual-inertial odometry</a></td><td>Modules 7, 8, 10</td></tr>
+  <tr><td>comes back to places it has seen</td><td><a href="#slam">Loop closure: SLAM</a></td><td>Modules 7, 9</td></tr>
+  <tr><td>has only one camera</td><td><a href="#mono">Monocular VO</a></td><td>Modules 0, 1, 5</td></tr>
+  <tr><td>sees low texture, night, rain or fast lighting changes</td><td><a href="#learned">Learned components</a></td><td>Modules 2–4, 8</td></tr>
+  <tr><td>needs numbers you can trust and compare</td><td><a href="#measure">Other data, standard tools</a></td><td>Module 6</td></tr>
+</table>
+
+<h2 id="imu">Add an IMU: visual-inertial odometry</h2>
+<p>An inertial measurement unit measures acceleration and rotation rate hundreds of times a
+second. Integrated alone it drifts within seconds; a camera alone loses track when the image
+blurs, goes dark or has no texture. Together they cover each other's weak spots. Gravity, which the
+accelerometer always measures, also makes the camera's roll and pitch observable, so they no
+longer drift. The heading does not get that help: a rotation about gravity changes nothing the
+IMU can sense, and module 0 showed that heading errors are the most damaging. Visual-inertial
+odometry still drifts, slower.</p>
+<p>The IMU joins the same factor graph you built in modules 7 and 8. Between two frames, the
+hundreds of IMU samples are summarised into one <strong>preintegrated</strong> factor linking the
+two poses and their velocities and sensor biases, so the graph does not grow with the IMU rate.
+Forster et al., <a href="https://arxiv.org/abs/1512.02363"><em>On-Manifold Preintegration for
+Real-Time Visual-Inertial Odometry</em></a>, IEEE T-RO, derive it; GTSAM implements it as
+<code>ImuFactor</code> and <code>CombinedImuFactor</code>
+(<a href="https://github.com/borglab/gtsam/blob/develop/examples/ImuFactorsExample.cpp">example</a>).
+Filters are the other family: a multi-state constraint Kalman filter (MSCKF) keeps a window of
+poses in a state vector instead of a graph.</p>
+<p>Open-source systems worth reading:</p>
+<ul>
+  <li><a href="https://github.com/rpng/open_vins">OpenVINS</a> (Geneva et al., ICRA 2020): filter-based, built as a research platform, with good documentation.</li>
+  <li><a href="https://github.com/HKUST-Aerial-Robotics/VINS-Fusion">VINS-Fusion</a> (Qin et al., HKUST): optimisation-based, with stereo and IMU configurations.</li>
+  <li>Basalt, Usenko et al., <a href="https://arxiv.org/abs/1904.06504"><em>Visual-Inertial Mapping with Non-Linear Factor Recovery</em></a> (2019): optimisation-based; it recovers non-linear factors from the information its odometry marginalises, which picks up where module 8's "going further" left off.</li>
+  <li>Rosinol et al., <a href="https://arxiv.org/abs/1910.02490"><em>Kimera: an Open-Source Library for Real-Time Metric-Semantic Localization and Mapping</em></a> (2019): visual-inertial odometry plus a 3D mesh and semantic map.</li>
+</ul>
+<p>The hard part on real hardware is calibration: the camera-to-IMU transform and the time offset
+between the two must be known, as module 9 warned for the two cameras.
+<a href="https://github.com/ethz-asl/kalibr">Kalibr</a> estimates both (it is built for ROS 1).</p>
+
+<h2 id="slam">Close the loop: SLAM</h2>
+<p>A VO never looks back, so its drift is never undone (module 0). SLAM adds
+<strong>place recognition</strong>: when the robot returns somewhere, it recognises the place from
+the image, measures the pose between then and now, and adds that loop closure to a graph of poses.
+That is lab 7, on a real trajectory, including its lesson about outliers: one wrong closure bends
+the whole map, so systems verify each candidate geometrically and still use robust kernels. In
+ROS, the correction is published as the map → odom transform (module 9).</p>
+<p>Place recognition usually compares images as a <em>bag of words</em> of their feature
+descriptors: Gálvez-López &amp; Tardós, <em>Bags of Binary Words for Fast Place Recognition in
+Image Sequences</em>, IEEE T-RO 2012 (<a href="https://github.com/dorian3d/DBoW2">DBoW2</a>).
+The reference system to read is Campos et al.,
+<a href="https://arxiv.org/abs/2007.11898"><em>ORB-SLAM3: an Accurate Open-Source Library for Visual,
+Visual-Inertial and Multi-Map SLAM</em></a>, IEEE T-RO 2021
+(<a href="https://github.com/UZ-SLAMLab/ORB_SLAM3">code</a>): stereo, monocular and
+visual-inertial, with loop closing and relocalisation. It also optimises
+<strong>keyframes</strong> rather than every frame, the usual answer to module 8's question of
+what a window should hold.</p>
+
+<h2 id="mono">One camera: monocular VO</h2>
+<p>Without a baseline the scale cannot be observed (module 0): the first motion is set by
+convention, and the scale then drifts as well as the pose. The first two frames are related by
+two-view geometry (the essential matrix) instead of PnP on stereo points, and new points are
+triangulated from the camera's own motion, which needs that motion to be large enough compared
+with the depth (module 1's depth error, with the motion as the baseline). An IMU fixes the scale,
+which is one more reason monocular systems are usually visual-inertial.</p>
+<p>Monocular systems also brought <strong>direct</strong> methods, which skip features and
+minimise the brightness difference of pixels between frames: module 3's brightness constancy,
+used for the whole pose instead of one feature. Engel et al.,
+<a href="https://arxiv.org/abs/1607.02565"><em>Direct Sparse Odometry</em></a> (2016), is the
+standard example.</p>
+
+<h2 id="learned">Learned components</h2>
+<p>Every stage of the front-end now has learned versions, trained on large image collections.
+They tend to be more robust where FAST and KLT struggle (low texture, lighting changes, wide
+viewpoint changes), at the cost of a GPU and of behaving less predictably outside their training
+data.</p>
+<ul>
+  <li>Features and matching: DeTone et al., <a href="https://arxiv.org/abs/1712.07629"><em>SuperPoint</em></a> (CVPR 2018 Deep Learning for Visual SLAM workshop), a learned detector and descriptor; Lindenberger et al., <a href="https://arxiv.org/abs/2306.13643"><em>LightGlue</em></a> (2023), a learned matcher. Together they replace modules 2 and 3 when frames are far apart.</li>
+  <li>Stereo depth: Lipson et al., <a href="https://arxiv.org/abs/2109.07547"><em>RAFT-Stereo</em></a> (2021); Wen et al., <a href="https://arxiv.org/abs/2501.09898"><em>FoundationStereo: Zero-Shot Stereo Matching</em></a> (CVPR 2025). Dense disparity maps, where module 4 matched a few hundred points.</li>
+  <li>Whole systems: Teed &amp; Deng, <a href="https://arxiv.org/abs/2108.10869"><em>DROID-SLAM</em></a> (2021), and Teed, Lipson &amp; Deng, <a href="https://arxiv.org/abs/2208.04726"><em>Deep Patch Visual Odometry</em></a> (2022). Look inside: a bundle adjustment layer is still at their core. Modules 8 and 10 are what lets you read them.</li>
+</ul>
+<p>A common design keeps the classical back-end and swaps in a learned front-end, so the factor
+graph, the robust kernels and the evaluation you learned carry over unchanged.</p>
+
+<h2 id="measure">Measure on other data, with standard tools</h2>
+<p>KITTI is a good first dataset and a kind one: rectified, global-shutter cameras on a car,
+in daylight. Before you trust a VO on your robot, measure it where it can fail.</p>
+<ul>
+  <li><strong>All of KITTI.</strong> Run <code>kitti_runner</code> and <code>evaluate_kitti.py</code> on sequences 00–10 (ground truth exists for all of them). Before running sequence 01, a highway, predict from module 1 what its far-away scenery does to stereo depth.</li>
+  <li><strong>Visual-inertial datasets.</strong> Schubert et al., <a href="https://arxiv.org/abs/1804.06120"><em>The TUM VI Benchmark for Evaluating Visual-Inertial Odometry</em></a> (IROS 2018): a handheld stereo camera and IMU, indoors and outdoors. EuRoC (Burri et al., IJRR 2016), recorded on a drone, is the other common one.</li>
+  <li><strong>A standard tool.</strong> <a href="https://github.com/MichaelGrupp/evo">evo</a> computes the absolute and relative errors of module 6 for KITTI, TUM and ROS bag trajectories, with alignment as an explicit option (and scale correction, which a monocular VO needs), for module 6's reason: the same run is <!--r kitti00.ba.ate_raw_m:1-->12.8<!--/r-->&nbsp;m unaligned and <!--r kitti00.ba.ate_m:1-->3.9<!--/r-->&nbsp;m aligned.</li>
+</ul>
+<p>On a ROS 2 robot, VO is rarely used alone: <a href="https://github.com/cra-ros-pkg/robot_localization">robot_localization</a>
+fuses it with wheel odometry and an IMU in a Kalman filter and publishes the odom frame of
+module 9.</p>
+
+<div class="box source">
+  <span class="label">Primary source</span>
+  Cadena et al., <a href="https://arxiv.org/abs/1606.05830"><em>Past, Present, and Future of
+  Simultaneous Localization and Mapping: Towards the Robust-Perception Age</em></a>, IEEE T-RO 2016.
+  Read sections I–II and the open problems of the sections that match your robot, about 30
+  minutes. It is a survey: start there, then follow its references to the systems above.
+</div>
+
+<div class="box ask">
+  <span class="label">Stuck, or curious?</span>
+  Ask your instructor or your AI assistant. Good questions to try: "which of these would I need
+  for my robot, and in what order?", "how does an MSCKF differ from a sliding-window factor
+  graph?", "why does visual-inertial odometry make roll and pitch observable but not yaw?"
+</div>
+
+<nav class="course">
+  <a href="lessons/0011-inside-the-solver.html">← Module 10: Inside the solver</a>
+  <a href="index.html">Course home →</a>
+</nav>
+
+</div>
+</body>
+</html>

@@ -55,6 +55,48 @@
 - [Docs: ROS `camera_calibration`](https://docs.ros.org/en/rolling/p/camera_calibration/)
   Monocular and stereo calibration with a checkerboard. Use for: module 9.
 
+### Beyond the course (next-steps.html)
+
+- [Survey: _Past, Present, and Future of Simultaneous Localization and Mapping_ by Cadena et al. (IEEE T-RO 2016)](https://arxiv.org/abs/1606.05830)
+
+- [Paper: _On-Manifold Preintegration for Real-Time Visual-Inertial Odometry_ by Forster et al. (IEEE T-RO)](https://arxiv.org/abs/1512.02363)
+
+- [Code: GTSAM `ImuFactorsExample.cpp`](https://github.com/borglab/gtsam/blob/develop/examples/ImuFactorsExample.cpp)
+
+- [Code: OpenVINS (Geneva et al., ICRA 2020)](https://github.com/rpng/open_vins)
+
+- [Code: VINS-Fusion (Qin et al., HKUST)](https://github.com/HKUST-Aerial-Robotics/VINS-Fusion)
+
+- [Paper: _Visual-Inertial Mapping with Non-Linear Factor Recovery_ (Basalt) by Usenko et al. (2019)](https://arxiv.org/abs/1904.06504)
+
+- [Paper: _Kimera: an Open-Source Library for Real-Time Metric-Semantic Localization and Mapping_ by Rosinol et al. (2019)](https://arxiv.org/abs/1910.02490)
+
+- [Code: Kalibr, camera-IMU calibration (ROS 1)](https://github.com/ethz-asl/kalibr)
+
+- [Code: DBoW2 (Gálvez-López & Tardós, IEEE T-RO 2012)](https://github.com/dorian3d/DBoW2)
+
+- [Paper: _ORB-SLAM3_ by Campos et al. (IEEE T-RO 2021)](https://arxiv.org/abs/2007.11898)
+
+- [Paper: _Direct Sparse Odometry_ by Engel et al. (2016)](https://arxiv.org/abs/1607.02565)
+
+- [Paper: _SuperPoint_ by DeTone et al. (CVPR 2018 workshop DL4VSLAM)](https://arxiv.org/abs/1712.07629)
+
+- [Paper: _LightGlue_ by Lindenberger et al. (2023)](https://arxiv.org/abs/2306.13643)
+
+- [Paper: _RAFT-Stereo_ by Lipson et al. (2021)](https://arxiv.org/abs/2109.07547)
+
+- [Paper: _FoundationStereo: Zero-Shot Stereo Matching_ by Wen et al. (CVPR 2025)](https://arxiv.org/abs/2501.09898)
+
+- [Paper: _DROID-SLAM_ by Teed & Deng (2021)](https://arxiv.org/abs/2108.10869)
+
+- [Paper: _Deep Patch Visual Odometry_ by Teed, Lipson & Deng (2022)](https://arxiv.org/abs/2208.04726)
+
+- [Paper: _The TUM VI Benchmark for Evaluating Visual-Inertial Odometry_ by Schubert et al. (IROS 2018)](https://arxiv.org/abs/1804.06120)
+
+- [Code: evo, trajectory evaluation](https://github.com/MichaelGrupp/evo)
+
+- [Code: robot_localization](https://github.com/cra-ros-pkg/robot_localization)
+
 ## Wisdom (Communities)
 
 - [ROS Discourse](https://discourse.ros.org/)
@@ -66,4 +108,7 @@
 
 - Some sites (docs.opencv.org, szeliski.org) refuse automated fetches; check them by hand before citing.
 - Semi-global matching (Hirschmüller) is mentioned only as a question for the instructor; its paper was not checked, so it is not cited.
+- EuRoC MAV dataset (Burri et al., IJRR 2016): its old page says "datasets have moved" and the new address redirects back to it (checked December 2026), so next-steps.html names it without a link.
+- Venues not stated on the arXiv pages of Basalt, Kimera, DSO, LightGlue, RAFT-Stereo, DROID-SLAM and DPVO: they are cited by year only. Forster et al.'s page gives T-RO without a settled year, so no year is given.
+- robot_localization's README does not state ROS 2 support; its default branch is `rolling-devel`, a ROS 2 distribution.
 - No source checked yet for camera synchronisation requirements (module 9 states it as engineering reasoning, not a citation).
