@@ -17,7 +17,12 @@
       "ate_raw_m": "12.82",
       "end_m": "6.64"
     },
-    "pnp_2px": {
+    "ba_nogate": {
+    "drift_pct": "1.07",
+    "restarts": "2",
+    "_about": "BA with landmark_gate_px set to 1e6 (gate off); restarts = 'bundle adjustment restarted' lines from kitti_runner"
+  },
+  "pnp_2px": {
       "drift_pct": "2.40",
       "_about": "PnP only with RANSAC at 2 px, before pnp_only_ransac_px"
     }

@@ -171,7 +171,7 @@ Gauss-Newton step 2    <!--r lab10.w750.gn2.cost-->4944.5<!--/r-->   <!--r lab10
 Gauss-Newton step 8    <!--r lab10.w750.gn8.cost-->4171.7<!--/r-->   <!--r lab10.w750.gn8.cm-->16.1<!--/r--> cm   <!--r lab10.w750.gn8.deg-->0.345<!--/r--> deg     <!--r lab10.w750.gn8.step:1e-->7.4e-01<!--/r-->
 GTSAM Levenberg-M.     <!--r lab10.w750.lm.cost-->4163.0<!--/r-->   <!--r lab10.w750.lm.cm-->16.1<!--/r--> cm   <!--r lab10.w750.lm.deg-->0.345<!--/r--> deg</code></pre>
   Your first step matches GTSAM's to about 10<sup>−13</sup>, and your solve takes about 1 ms
-  against 320 ms for the dense solve. The cost falls by a factor of <!--r lab10.cost_factor-->6<!--/r-->, most of it in the first
+  against a few hundred for the dense solve (part 2 prints both). The cost falls by a factor of <!--r lab10.cost_factor-->6<!--/r-->, most of it in the first
   step. Watch what moves: the last pose's rotation error drops from <!--r lab10.w750.pnp.deg-->0.419<!--/r-->° to <!--r lab10.w750.gn8.deg-->0.345<!--/r-->° while its
   translation barely changes. That is module 8's finding again, one iteration at a time.</li>
 

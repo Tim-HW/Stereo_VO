@@ -124,7 +124,8 @@ with the same step error and very different drift.</p>
 <ol class="steps">
   <li><strong>Run</strong> the lab as it is:
 <pre><code>ros2 run twin_vo_labs lab06_metrics</code></pre>
-  <p class="expected">Expected: four <code>[FAIL]</code> lines.</p></li>
+  <p class="expected">Expected: five <code>[FAIL]</code> lines; the check on segments longer than the
+  path already passes.</p></li>
 
   <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab06_metrics/exercise.cpp"><code>course/labs/lab06_metrics/exercise.cpp</code></a>
   and write <code>ateRmse()</code>, <code>rpeRmse()</code> and <code>kittiDrift()</code>. The

@@ -270,12 +270,12 @@ the camera's plane (depth near zero), where its projection's derivatives explode
 smallest eigenvalues differ by a factor of about 10<sup>12</sup>. The Cholesky factorisation that
 iSAM2 uses breaks down at that point, and GTSAM throws
 <code>IndeterminantLinearSystemException</code>. twin_vo then had to restart the window from the
-current pose, losing its history: 11 times on KITTI 00.</p>
+current pose, losing its history: <!--r kitti00.ba_nogate.restarts-->2<!--/r--> times on KITTI 00.</p>
 
 <p>The fix is a gate: before adding a sighting to a known landmark, project the landmark's current
 estimate into the predicted pose. If it lands more than 5 px from the measurement
 (<code>landmark_gate_px</code>), retire the landmark and start a new one from this frame's stereo
-depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from 1.20 % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
+depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from <!--r kitti00.ba_nogate.drift_pct-->1.07<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
 
 <div class="box source">
   <span class="label">Primary source</span>

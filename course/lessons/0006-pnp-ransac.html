@@ -154,12 +154,13 @@ previous motion: a <em>constant-velocity</em> guess.</p>
   among 35 % outliers to under a millimetre. Part 2 runs <em>your</em> RANSAC inside twin_vo's
   front-end over KITTI 00 frames 0–499: about <!--r lab05.end_m:0-->7<!--/r--> m end-point error after <!--r lab05.driven_m-->359<!--/r--> m, <!--r lab05.end_pct:1-->2.1<!--/r--> %.
   It also prints the outlier rate on real images: RANSAC sets aside only
-  <!--r lab05.outlier_pct:1-->2.1<!--/r--> % of the matches, far fewer than part 1's 35 %, because
-  the round-trip checks of modules 3 and 4 have already dropped every track and stereo match
-  that does not come back within 1 px.</p></li>
+  <!--r lab05.outlier_pct:1-->2.1<!--/r--> % of the matches, far fewer than part 1's 35 %. By then
+  the round-trip checks of modules 3 and 4 have dropped every track and stereo match that does
+  not come back within 1 px.</p></li>
 
   <li><strong>Think</strong>: that is a complete stereo VO, with no bundle adjustment. Where does
-  the remaining 2 % come from? Module 6 measures it properly; module 8 brings it under 1 %.</li>
+  its 2 % end-point error come from? Module 6 measures the drift properly; module 8 brings it
+  under 1 %.</li>
 </ol>
 
 <h2>Exit quiz <span class="time">2 min</span></h2>
