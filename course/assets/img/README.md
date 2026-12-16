@@ -9,7 +9,8 @@ CC BY-NC-SA 3.0, not the repository's MIT license:
 - `lab01-depth.jpg`, `lab02-features.jpg`, `lab03-flow.jpg`: KITTI 00 frames with lab output drawn on them
 - `lab00-drift.png`: trajectories computed from KITTI 00's ground-truth poses
 
-The map behind `twin_vo.gif`'s trajectory: © OpenStreetMap contributors (ODbL).
+The maps in `twin_vo.gif` (behind the trajectory) and `twin_vo_rviz.gif` (the top-down inset):
+© OpenStreetMap contributors (ODbL).
 
 MIT, like the rest of the repository:
 

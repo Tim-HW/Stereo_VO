@@ -20,11 +20,12 @@ No GPS, no IMU, no ground truth.
 [Configuration](#%EF%B8%8F-configuration) ·
 [Troubleshooting](#-troubleshooting)
 
-<img src="course/assets/img/twin_vo_rviz.gif" alt="twin_vo in RViz on KITTI 00: a chase camera follows the newest camera (red) and the bundle adjustment window's cameras (orange) through blue and grey landmarks, with the left camera image inset" width="600"/>
+<img src="course/assets/img/twin_vo_rviz.gif" alt="twin_vo in RViz on KITTI 00: a chase camera follows the newest camera (red) and the bundle adjustment window's cameras (orange) through blue and grey landmarks, with the left camera image and a top-down OpenStreetMap view of the trajectory inset" width="600"/>
 
 <sub>KITTI sequence 00 in RViz, at 7.5× real time. The newest camera (red) and the bundle adjustment
 window's cameras (orange) move through the window's landmarks: <b>blue</b> when seen in this frame,
-<b>grey</b> when seen only by older frames of the window. Ground truth in green.</sub>
+<b>grey</b> when seen only by older frames of the window. Ground truth in green. Top left: the left
+camera image, and the estimate (red) and ground truth (green) from above on OpenStreetMap.</sub>
 
 </div>
 
