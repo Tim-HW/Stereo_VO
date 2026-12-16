@@ -25,10 +25,10 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 
 | Metric | Result |
 |---|---|
-| KITTI drift (100–800 m segments) | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %** translation, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m rotation |
-| ATE RMSE (rigid alignment, no scale correction) | 5.8 m |
-| End-point error | <!--r kitti00.ba.end_m:1-->9.5<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.26<!--/r--> % of the path) |
-| Scale | 3707 m estimated vs 3724 m ground truth (0.995) |
+| KITTI drift (100–800 m segments) | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %** translation, <!--r kitti00.ba.rot_deg_100m-->0.37<!--/r--> deg/100 m rotation |
+| ATE RMSE (rigid alignment, no scale correction) | <!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m |
+| End-point error | <!--r kitti00.ba.end_m:1-->6.6<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.18<!--/r--> % of the path) |
+| Scale | 3706 m estimated vs 3724 m ground truth (0.995) |
 | Speed | 30 frames/s offline; 24 ms per frame through ROS at 10 Hz |
 
 Through ROS, where the images travel as JPEG, the result is about the same: 0.97 % drift.
@@ -262,8 +262,8 @@ threshold makes no measurable difference there). On sequence 00:
 
 | | KITTI drift | ATE RMSE | End-point error |
 |---|---|---|---|
-| PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.70<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.64<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->14.5<!--/r--> m | <!--r kitti00.pnp.end_m:1-->23.6<!--/r--> m |
-| PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->5.8<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->9.5<!--/r--> m** |
+| PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.66<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->15.9<!--/r--> m | <!--r kitti00.pnp.end_m:1-->28.3<!--/r--> m |
+| PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.37<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->6.6<!--/r--> m** |
 
 `twin_vo_core` does not depend on ROS. To use it in another program:
 

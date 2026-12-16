@@ -36,4 +36,4 @@ landmark_gate_px: 5.0       # retire a landmark that projects farther than this 
 covariance_scale: 50.0
 bundle_adjustment: 1        # 0: PnP motion only, to see what bundle adjustment adds
 pnp_only_ransac_px: 0.5     # PnP's RANSAC threshold when bundle_adjustment is 0 (with it: 2 px).
-                            # On KITTI 00 and 08 without BA: 2.37 % -> 1.70 % and 1.83 % -> 1.69 % drift
+                            # On KITTI 00 and 08 without BA: 2.40 % -> 1.78 % and 2.78 % -> 2.50 % drift
