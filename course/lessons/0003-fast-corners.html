@@ -129,7 +129,7 @@ one corner constrain the camera's rotation and translation poorly, much like a t
 on legs that are all on one side.</p>
 
 <p>twin_vo therefore spreads its features in
-<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L63-L82" data-first="void FeatureTracker::topUp(" data-last="}"><code>FeatureTracker::topUp()</code></a>:
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/src/frontend/feature_tracker.cpp#L63-L85" data-first="void FeatureTracker::topUp(" data-last="}"><code>FeatureTracker::topUp()</code></a>:
 strongest first, but never within 10 px of a feature it already has, nor within 8 px of the
 border. It only tops up when tracking has dropped below <code>features_min: 300</code>, back up to
 <code>features_max: 700</code>, so long tracks are kept rather than replaced.</p>

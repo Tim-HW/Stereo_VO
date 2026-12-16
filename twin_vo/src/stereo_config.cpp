@@ -42,8 +42,21 @@ StereoConfig StereoConfig::load(const std::string& path) {
             p.is_absolute() ? background : (std::filesystem::path(path).parent_path() / p).string();
     }
 
-    if (c.fx <= 0.0 || c.fy <= 0.0) throw std::runtime_error(path + ": missing projection_parameters");
-    if (c.baseline <= 0.0) throw std::runtime_error(path + ": stereo_baseline must be > 0");
+    auto require = [&path](bool ok, const char* what) {
+        if (!ok) throw std::runtime_error(path + ": " + what);
+    };
+    require(c.fx > 0.0 && c.fy > 0.0 && c.cx > 0.0 && c.cy > 0.0,
+            "projection_parameters needs fx, fy, cx and cy, all > 0");
+    require(c.baseline > 0.0, "stereo_baseline must be > 0");
+    require(c.max_depth > 0.0, "stereo_max_depth must be > 0");
+    require(c.features_max > 0 && c.features_min >= 0 && c.features_min <= c.features_max,
+            "need 0 <= features_min <= features_max, and features_max > 0");
+    require(c.smoother_lag_frames >= 1, "smoother_lag_frames must be >= 1");
+    require(c.pnp_min_inliers >= 4, "pnp_min_inliers must be >= 4 (PnP needs 4 points)");
+    require(c.max_stereo_factors >= 1, "max_stereo_factors must be >= 1");
+    require(c.landmark_gate_px > 0.0, "landmark_gate_px must be > 0");
+    require(c.covariance_scale > 0.0, "covariance_scale must be > 0");
+    require(c.pnp_only_ransac_px > 0.0, "pnp_only_ransac_px must be > 0");
     return c;
 }
 

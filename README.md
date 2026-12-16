@@ -306,4 +306,4 @@ the dev container passes through. Use `display:=false`, or run `kitti_runner` wi
 
 ## License
 
-MIT, see [LICENSE](twin_vo/LICENSE). Map data © OpenStreetMap contributors (ODbL).
+MIT, for the code and the course, see [LICENSE](LICENSE). Map data © OpenStreetMap contributors (ODbL).

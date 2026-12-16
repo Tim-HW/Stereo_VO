@@ -30,7 +30,8 @@ struct StereoConfig {
     // Optional map drawn behind the trajectory (absolute path, or empty)
     std::string trajectory_background;
 
-    // Throws std::runtime_error if the file cannot be read or is incomplete.
+    // Throws std::runtime_error if the file cannot be read, is incomplete, or holds a value
+    // out of range.
     static StereoConfig load(const std::string& path);
 
     // 3x3 camera matrix (CV_64F)

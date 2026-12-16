@@ -23,6 +23,7 @@
 #include <memory>
 #include <cmath>
 #include <array>
+#include <stdexcept>
 
 namespace fs = std::filesystem;
 
@@ -44,6 +45,10 @@ public:
         jpeg_quality_ = declare_parameter<int>("jpeg_quality", 95);
         loop_ = declare_parameter<bool>("loop", false);
         start_delay_s_ = declare_parameter<double>("start_delay", 2.0);
+        if (!(fps_ > 0.0)) throw std::invalid_argument("fps must be > 0");
+        if (jpeg_quality_ < 0 || jpeg_quality_ > 100) {
+            throw std::invalid_argument("jpeg_quality must be in 0-100");
+        }
 
         image_pub_ = create_publisher<sensor_msgs::msg::Image>("/kitti/camera/image_raw", 50);
         left_pub_ = create_publisher<sensor_msgs::msg::CompressedImage>(
@@ -243,7 +248,13 @@ private:
 int main(int argc, char** argv)
 {
     rclcpp::init(argc, argv);
-    rclcpp::spin(std::make_shared<KittiPublisher>());
+    try {
+        rclcpp::spin(std::make_shared<KittiPublisher>());
+    } catch (const std::exception& e) {
+        RCLCPP_FATAL(rclcpp::get_logger("kitti_reader"), "%s", e.what());
+        rclcpp::shutdown();
+        return 1;
+    }
     rclcpp::shutdown();
     return 0;
 }

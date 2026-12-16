@@ -24,13 +24,16 @@
 #include <sensor_msgs/msg/image.hpp>
 #include <tf2_ros/transform_broadcaster.h>
 
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <condition_variable>
 #include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <thread>
 
 class StereoVoNode : public rclcpp::Node {
@@ -46,7 +49,9 @@ public:
         odom_frame_ = declare_parameter<std::string>("odom_frame", "odom");
         camera_frame_ = declare_parameter<std::string>("camera_frame", "camera_optical");
         publish_tf_ = declare_parameter<bool>("publish_tf", true);
-        max_queue_ = static_cast<size_t>(declare_parameter<int>("queue_size", 5));
+        const int queue_size = declare_parameter<int>("queue_size", 5);
+        if (queue_size < 1) throw std::invalid_argument("queue_size must be >= 1");
+        max_queue_ = static_cast<size_t>(queue_size);
 
         const auto config = twin_vo::StereoConfig::load(calib);
         vo_ = std::make_unique<twin_vo::StereoOdometry>(config);
@@ -156,8 +161,7 @@ private:
             }
             const int64_t t = key(f.header);
             // kitti_reader puts the frame index in frame_id; other cameras get a counter
-            int frame = vo_->frameCount();
-            try { frame = std::stoi(f.header.frame_id); } catch (...) {}
+            const int frame = frameIndex(f.header.frame_id).value_or(vo_->frameCount());
 
             twin_vo::FrameResult result;
             try {
@@ -174,6 +178,16 @@ private:
                 view_->show();
             }
         }
+    }
+
+    // The frame index in a frame_id made of digits only. Not std::stoi alone: it would read
+    // a camera frame name such as "3d_camera" as frame 3.
+    static std::optional<int> frameIndex(const std::string& frame_id) {
+        const bool digits = !frame_id.empty() && frame_id.size() <= 9 &&
+                            std::all_of(frame_id.begin(), frame_id.end(),
+                                        [](unsigned char c) { return std::isdigit(c) != 0; });
+        if (!digits) return std::nullopt;
+        return std::stoi(frame_id);
     }
 
     void report(int frame, const twin_vo::FrameResult& r) {

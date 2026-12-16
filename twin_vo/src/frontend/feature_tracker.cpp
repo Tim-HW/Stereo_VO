@@ -62,8 +62,11 @@ Features FeatureTracker::track(const cv::Mat& prev_image, const cv::Mat& image,
 
 void FeatureTracker::topUp(const cv::Mat& image, Features& features, int max_features) {
     // Where new corners may go: not at the border, not next to an existing feature
-    cv::Mat mask(image.size(), CV_8UC1, cv::Scalar(255));
-    cv::rectangle(mask, cv::Rect(0, 0, image.cols, image.rows), cv::Scalar(0), kBorder);
+    // (Not cv::rectangle with thickness kBorder: a thick line is centred on the edge, so it
+    // would mask only half the border, and track() drops the corners it lets through.)
+    cv::Mat mask = cv::Mat::zeros(image.size(), CV_8UC1);
+    if (image.cols <= 2 * kBorder || image.rows <= 2 * kBorder) return;
+    mask(cv::Rect(kBorder, kBorder, image.cols - 2 * kBorder, image.rows - 2 * kBorder)).setTo(255);
     for (const auto& p : features.points) cv::circle(mask, p, kMinSpacing, cv::Scalar(0), -1);
 
     std::vector<cv::KeyPoint> corners;
