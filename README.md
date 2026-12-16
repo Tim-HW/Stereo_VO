@@ -49,7 +49,7 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 | **ATE RMSE** (rigid alignment, no scale correction) | <!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m |
 | **End-point error** | <!--r kitti00.ba.end_m:1-->6.6<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.18<!--/r--> % of the path) |
 | **Scale** | 3706 m estimated vs 3724 m ground truth (0.995) |
-| **Speed** | 30 frames/s offline; 24 ms per frame through ROS at 10 Hz |
+| **Speed** | 55 frames/s offline (4 cores of an AMD Ryzen AI 7 350); 24 ms per frame through ROS at 10 Hz |
 
 Through ROS, where the images travel as JPEG, the result is about the same: 0.97 % drift.
 
