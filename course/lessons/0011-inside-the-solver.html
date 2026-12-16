@@ -98,8 +98,8 @@ landmarks, and look:</p>
 
 <div class="sim" data-sim="schur"></div>
 
-<p>A 20-frame KITTI window in lab 10 has 836 landmarks: <var>H</var> is 2&nbsp;628 × 2&nbsp;628, but only
-120 of its columns are poses.</p>
+<p>A <!--r lab10.w750.poses:0-->20<!--/r-->-frame KITTI window in lab 10 has <!--r lab10.w750.landmarks:0-->857<!--/r--> landmarks: <var>H</var> is <!--r lab10.w750.h_dim:0s-->2&nbsp;691<!--/r--> × <!--r lab10.w750.h_dim:0s-->2&nbsp;691<!--/r-->, but only
+<!--r lab10.w750.pose_dim:0-->120<!--/r--> of its columns are poses.</p>
 
 <h2>Eliminate the landmarks <span class="time">3 min</span></h2>
 
@@ -128,8 +128,8 @@ Hartley &amp; Fitzgibbon, <a href="https://inria.hal.science/inria-00548290/docu
 Adjustment — A Modern Synthesis</em></a>, 2000, section 6.1, equation (20). They note that Brown's
 original 1958 bundle adjustment already solved this reduced system.</span> Once <var>dp</var> is
 known, each landmark's <var>dl</var> comes back from its own 3 × 3 solve
-(<strong>back-substitution</strong>). The cost of a dense solve grows with the cube of the size: 2&nbsp;628
-against 120 is a factor of about 10&nbsp;000 in operations.</p>
+(<strong>back-substitution</strong>). The cost of a dense solve grows with the cube of the size: <!--r lab10.w750.h_dim:0s-->2&nbsp;691<!--/r-->
+against <!--r lab10.w750.pose_dim:0-->120<!--/r--> is a factor of over 10&nbsp;000 in operations.</p>
 
 <h2>The same trick, used to forget <span class="time">1 min</span></h2>
 
@@ -187,7 +187,7 @@ GTSAM Levenberg-M.     <!--r lab10.w750.lm.cost-->4163.0<!--/r-->   <!--r lab10.
   Gauss-Newton, started from "the camera did not move", minimises the same reprojection error on
   the same <!--r lab10.pnp.inliers-->209<!--/r--> inliers:
 <pre><code>[PASS] glass-core, started from no motion, lands on OpenCV's pose
-<!--r lab10.pnp.inliers-->209<!--/r--> inliers, <!--r lab10.pnp.iterations-->5<!--/r--> iterations: 5.1e-13 m and 5.1e-14 rad apart
+<!--r lab10.pnp.inliers-->209<!--/r--> inliers, <!--r lab10.pnp.iterations-->5<!--/r--> iterations: 3.4e-13 m and 3.5e-14 rad apart
 reprojection RMSE: OpenCV <!--r lab10.pnp.rmse_px-->0.409003<!--/r--> px, glass-core <!--r lab10.pnp.rmse_px-->0.409003<!--/r--> px
 vs ground truth: OpenCV <!--r lab10.pnp.cm-->2.49<!--/r--> cm <!--r lab10.pnp.deg-->0.0292<!--/r--> deg, glass-core <!--r lab10.pnp.cm-->2.49<!--/r--> cm <!--r lab10.pnp.deg-->0.0292<!--/r--> deg</code></pre>
   Two solvers with different steps and different starting points find the same pose, with the same
@@ -215,12 +215,12 @@ vs ground truth: OpenCV <!--r lab10.pnp.cm-->2.49<!--/r--> cm <!--r lab10.pnp.de
 </div>
 
 <div class="quiz" data-answer="0">
-  <p class="q">A 20-pose window has 836 landmarks. After eliminating them, <var>S</var> is</p>
+  <p class="q">A <!--r lab10.w750.poses:0-->20<!--/r-->-pose window has <!--r lab10.w750.landmarks:0-->857<!--/r--> landmarks. After eliminating them, <var>S</var> is</p>
   <div class="options">
-    <button>120 × 120</button>
-    <button>2&nbsp;628 × 2&nbsp;628</button>
-    <button>836 × 836</button>
-    <button>2&nbsp;508 × 2&nbsp;508</button>
+    <button><!--r lab10.w750.pose_dim:0-->120<!--/r--> × <!--r lab10.w750.pose_dim:0-->120<!--/r--></button>
+    <button><!--r lab10.w750.h_dim:0s-->2&nbsp;691<!--/r--> × <!--r lab10.w750.h_dim:0s-->2&nbsp;691<!--/r--></button>
+    <button><!--r lab10.w750.landmarks:0-->857<!--/r--> × <!--r lab10.w750.landmarks:0-->857<!--/r--></button>
+    <button><!--r lab10.w750.landmark_dim:0s-->2&nbsp;571<!--/r--> × <!--r lab10.w750.landmark_dim:0s-->2&nbsp;571<!--/r--></button>
   </div>
   <p class="feedback">6 numbers per pose, 20 poses: the landmarks no longer appear.</p>
 </div>

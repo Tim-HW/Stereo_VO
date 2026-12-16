@@ -1,18 +1,20 @@
 {
   "_about": "Measured results quoted in the course and the README. Edit here, then run python3 course/tools/check_course.py --fix. Values are strings so they keep their digits. The labNN entries are recorded by the labs themselves (lab::record) and CI checks them within 1 %.",
   "kitti00": {
-    "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml; length from the ground truth",
+    "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml; length from the ground truth. ate_m after a rigid (SE3) alignment, ate_raw_m without (both from evaluate_kitti.py)",
     "length_m": "3724.2",
     "pnp": {
       "drift_pct": "1.78",
       "rot_deg_100m": "0.66",
       "ate_m": "15.92",
+      "ate_raw_m": "39.90",
       "end_m": "28.33"
     },
     "ba": {
       "drift_pct": "0.96",
       "rot_deg_100m": "0.37",
       "ate_m": "3.94",
+      "ate_raw_m": "12.82",
       "end_m": "6.64"
     },
     "pnp_2px": {
@@ -115,6 +117,8 @@
   },
   "lab10": {
     "w750": {
+      "poses": "20",
+      "landmarks": "857",
       "pnp": {
         "cost": "24346.6",
         "cm": "16.3",

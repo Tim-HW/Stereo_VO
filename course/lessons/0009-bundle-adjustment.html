@@ -125,7 +125,7 @@ adds, every frame:</p>
 <code>smoother_-&gt;update()</code>, and the new pose is read back. The effect on all of KITTI 00:</p>
 
 <table>
-  <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
+  <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE (aligned)</th><th class="num">End-point error</th></tr>
   <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num"><!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %</td><td class="num"><!--r kitti00.pnp.ate_m-->15.92<!--/r--> m</td><td class="num"><!--r kitti00.pnp.end_m-->28.33<!--/r--> m</td></tr>
   <tr><td>PnP + sliding-window BA</td><td class="num"><!--r kitti00.ba.drift_pct-->0.96<!--/r--> %</td><td class="num"><!--r kitti00.ba.ate_m-->3.94<!--/r--> m</td><td class="num"><!--r kitti00.ba.end_m-->6.64<!--/r--> m</td></tr>
 </table>

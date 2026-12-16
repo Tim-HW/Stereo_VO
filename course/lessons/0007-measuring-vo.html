@@ -16,8 +16,8 @@
 
 <p class="kicker">Module 6 · 30 minutes</p>
 <h1>Measuring a VO</h1>
-<p class="subtitle">"<!--r kitti00.ba.drift_pct-->0.96<!--/r--> % drift" and "ATE <!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m" describe the same run. What each number
-measures, what it hides, and which one to quote.</p>
+<p class="subtitle">"<!--r kitti00.ba.drift_pct-->0.96<!--/r--> % drift", "ATE <!--r kitti00.ba.ate_raw_m:1-->12.8<!--/r--> m" and "ATE <!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m" all describe the same
+run. What each number measures, what it hides, and which one to quote.</p>
 
 <div class="plan">
   <span class="recall">3 min · recall</span>
@@ -70,14 +70,19 @@ RTK-GPS/IMU unit), used only to score, never fed to the VO. Write the true poses
 
 <h3>Absolute trajectory error: how far off is the map?</h3>
 <p class="eq">ATE = √( mean<sub><var>i</var></sub> ‖ trans(<var>Q</var><sub><var>i</var></sub>) − trans(<var>P</var><sub><var>i</var></sub>) ‖<sup>2</sup> )</p>
-<p>One number for global consistency. It needs both trajectories in the same frame: in general
-the estimate is first <em>aligned</em> to the ground truth.<span class="sidenote-number"></span><span class="sidenote">Sturm
+<p>One number for global consistency. It needs both trajectories in the same frame. In this
+course both start at the identity, so the labs compare them as they are. Evaluation tools usually
+first <em>align</em> the estimate to the ground truth with the rigid transform that fits it
+best.<span class="sidenote-number"></span><span class="sidenote">Sturm
 et al., <a href="https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf"><em>A Benchmark for the
 Evaluation of RGB-D SLAM Systems</em></a>, IROS 2012, section VII-B: trajectories in different frames "first need to be aligned". Which alignment is right depends on the sensor: Zhang &amp; Scaramuzza,
 <a href="https://rpg.ifi.uzh.ch/docs/IROS18_Zhang.pdf"><em>A Tutorial on Quantitative Trajectory
-Evaluation for Visual(-Inertial) Odometry</em></a>, IROS 2018.</span> In this course both start at
-the identity, so no alignment is needed. Its weakness: it depends on <em>when</em> an error
-happened. One bad frame early on shifts everything after it.</p>
+Evaluation for Visual(-Inertial) Odometry</em></a>, IROS 2018.</span> Alignment forgives a lot: it turns the whole estimate to undo a heading
+error made early on. On all of KITTI 00, twin_vo's ATE is <!--r kitti00.ba.ate_raw_m:1-->12.8<!--/r-->&nbsp;m as it is and
+<!--r kitti00.ba.ate_m:1-->3.9<!--/r-->&nbsp;m aligned, <!--r kitti00.ba.ate_align_factor-->3.3<!--/r--> times less for the same trajectory, so always say which one you quote;
+<a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/python/evaluate_kitti.py"><code>evaluate_kitti.py</code></a>
+prints both. Either way, ATE depends on <em>when</em> an error happened: one bad frame early on
+shifts everything after it.</p>
 
 <h3>Relative pose error: how good is each step?</h3>
 <p class="eq"><var>E</var><sub><var>i</var></sub> = (<var>Q</var><sub><var>i</var></sub><sup>−1</sup> <var>Q</var><sub><var>i</var>+Δ</sub>)<sup>−1</sup> (<var>P</var><sub><var>i</var></sub><sup>−1</sup> <var>P</var><sub><var>i</var>+Δ</sub>),
@@ -160,7 +165,7 @@ BA / PnP        <!--r lab06.horizon.ratio.1-->1.01<!--/r-->      <!--r lab06.hor
     <button>ATE 0 m, RPE 0 m</button>
   </div>
   <p class="feedback">Every position is 5 m off, but every motion is exactly right: the
-  relative error cancels the offset.</p>
+  relative error cancels the offset. An aligned ATE would remove the offset too, and read 0 m.</p>
 </div>
 
 <div class="quiz" data-answer="3">

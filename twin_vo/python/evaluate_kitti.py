@@ -7,7 +7,9 @@ stereo VO node. Frames missing from the estimate are skipped.
 
 Reports
   * ATE: RMSE of positions after a rigid (SE3) alignment; no scale correction,
-    so a scale error shows up here.
+    so a scale error shows up here. Also without any alignment (both trajectories start
+    at their first evaluated frame), as the course's lab 6 computes it: alignment
+    forgives an early heading error, so the two can differ several times over.
   * RPE: relative pose error over 1 frame and over 10 frames.
   * KITTI drift: translational error (%) and rotational error (deg/100 m) averaged
     over all sub-sequences of 100, 200, ..., 800 m, as in the KITTI benchmark.
@@ -104,6 +106,7 @@ def main():
     R, t = umeyama_se3(est[:, :3, 3], gt[:, :3, 3])
     aligned = (R @ est[:, :3, 3].T).T + t
     ate = np.sqrt(np.mean(np.sum((aligned - gt[:, :3, 3]) ** 2, axis=1)))
+    ate_raw = np.sqrt(np.mean(np.sum((est[:, :3, 3] - gt[:, :3, 3]) ** 2, axis=1)))
 
     length = np.sum(np.linalg.norm(np.diff(gt[:, :3, 3], axis=0), axis=1))
     est_length = np.sum(np.linalg.norm(np.diff(est[:, :3, 3], axis=0), axis=1))
@@ -117,6 +120,7 @@ def main():
     print(f"Path length      : {length:.1f} m ground truth, {est_length:.1f} m estimated "
           f"(scale {est_length / length:.3f})")
     print(f"ATE RMSE (SE3)   : {ate:.2f} m")
+    print(f"ATE RMSE (none)  : {ate_raw:.2f} m, without alignment")
     print(f"End-point error  : {end_err:.2f} m ({100 * end_err / length:.2f} % of path)")
     print(f"RPE 1 frame      : {rpe1_t:.3f} m, {rpe1_r:.3f} deg")
     print(f"RPE 10 frames    : {rpe10_t:.3f} m, {rpe10_r:.3f} deg")

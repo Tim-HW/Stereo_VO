@@ -49,14 +49,14 @@
 <p>Ground truth <var>Q</var><sub><var>i</var></sub>, estimate <var>P</var><sub><var>i</var></sub>, both <var>T</var><sub>w_c</sub>.</p>
 <table>
   <tr><th>Metric</th><th>Definition</th><th>Punishes</th><th>Hides</th></tr>
-  <tr><td>ATE</td><td>RMSE of ‖trans(<var>Q</var><sub><var>i</var></sub>) − trans(<var>P</var><sub><var>i</var></sub>)‖, after alignment if the frames differ</td><td>Global inconsistency</td><td>When the error happened</td></tr>
+  <tr><td>ATE</td><td>RMSE of ‖trans(<var>Q</var><sub><var>i</var></sub>) − trans(<var>P</var><sub><var>i</var></sub>)‖, as it is or after a rigid alignment (which forgives early heading errors): say which</td><td>Global inconsistency</td><td>When the error happened</td></tr>
   <tr><td>RPE (Δ)</td><td><var>E</var><sub><var>i</var></sub> = (<var>Q</var><sub><var>i</var></sub><sup>−1</sup><var>Q</var><sub><var>i</var>+Δ</sub>)<sup>−1</sup>(<var>P</var><sub><var>i</var></sub><sup>−1</sup><var>P</var><sub><var>i</var>+Δ</sub>), RMSE of ‖trans(<var>E</var><sub><var>i</var></sub>)‖</td><td>Local error over Δ frames</td><td>Slow biases (at small Δ)</td></tr>
   <tr><td>KITTI drift</td><td>Mean ‖trans(<var>E</var>)‖ / length over segments of 100, 200, …, 800 m</td><td>Error per distance driven</td><td>Jitter; absolute position</td></tr>
 </table>
 
 <h3>twin_vo on KITTI 00 (all 4 541 frames)</h3>
 <table>
-  <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE</th><th class="num">End-point error</th></tr>
+  <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE (aligned)</th><th class="num">End-point error</th></tr>
   <tr><td>PnP only</td><td class="num"><!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %</td><td class="num"><!--r kitti00.pnp.ate_m-->15.92<!--/r--> m</td><td class="num"><!--r kitti00.pnp.end_m-->28.33<!--/r--> m</td></tr>
   <tr><td>PnP + sliding-window BA</td><td class="num"><!--r kitti00.ba.drift_pct-->0.96<!--/r--> %</td><td class="num"><!--r kitti00.ba.ate_m-->3.94<!--/r--> m</td><td class="num"><!--r kitti00.ba.end_m-->6.64<!--/r--> m</td></tr>
 </table>

@@ -56,7 +56,7 @@ Through ROS, where the images travel as JPEG, the result is about the same: 0.97
 **What bundle adjustment adds.** Run `kitti_runner` with `--no-ba` (or set `bundle_adjustment: 0`)
 and the poses come from PnP alone:
 
-| | KITTI drift | ATE RMSE | End-point error |
+| | KITTI drift | ATE RMSE (rigid alignment) | End-point error |
 |---|---|---|---|
 | PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.66<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->15.9<!--/r--> m | <!--r kitti00.pnp.end_m:1-->28.3<!--/r--> m |
 | PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.37<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->6.6<!--/r--> m** |

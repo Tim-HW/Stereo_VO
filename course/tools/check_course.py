@@ -62,6 +62,7 @@ def load_results():
         "kitti00.drift_cut_pct": (100 * (1 - k("ba.drift_pct") / k("pnp.drift_pct")), 0),
         "kitti00.end_ratio": (k("pnp.end_m") / k("ba.end_m"), 1),
         "kitti00.ba.end_pct_path": (100 * k("ba.end_m") / k("length_m"), 2),
+        "kitti00.ba.ate_align_factor": (k("ba.ate_raw_m") / k("ba.ate_m"), 1),
         "lab06.drift_cut_pct": (100 * (1 - lab("ba.drift_pct") / lab("pnp.drift_pct")), 0),
         # share of PnP's gap to BA that tuning PnP's RANSAC threshold closed
         "kitti00.tuning_share_pct": (100 * (k("pnp_2px.drift_pct") - k("pnp.drift_pct"))
@@ -70,6 +71,10 @@ def load_results():
     num = lambda key: float(get(key))
     derived["lab08.rot_cut_pct"] = (100 * (1 - num("lab08.ba.deg") / num("lab08.pnp.deg")), 0)
     derived["lab10.cost_factor"] = (num("lab10.w750.pnp.cost") / num("lab10.w750.gn8.cost"), 0)
+    poses, landmarks = num("lab10.w750.poses"), num("lab10.w750.landmarks")
+    derived["lab10.w750.pose_dim"] = (6 * poses, 0)        # S is pose_dim x pose_dim
+    derived["lab10.w750.landmark_dim"] = (3 * landmarks, 0)
+    derived["lab10.w750.h_dim"] = (6 * poses + 3 * landmarks, 0)
     for h in data["lab06"]["horizon"]["pnp"]:  # BA / PnP over each horizon, and BA's gain
         ratio = lab(f"horizon.ba.{h}") / lab(f"horizon.pnp.{h}")
         derived[f"lab06.horizon.ratio.{h}"] = (ratio, 2)

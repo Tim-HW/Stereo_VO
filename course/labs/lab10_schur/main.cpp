@@ -159,6 +159,8 @@ WindowRun runWindow(const twin_vo::StereoConfig& camera, const std::vector<gtsam
 
     const gtsam::Pose3 truth = gt[start].between(gt[start + n - 1]);
     const std::string tag = "lab10.w" + std::to_string(start) + ".";
+    lab::record(tag + "poses", n);
+    lab::record(tag + "landmarks", landmarks);
     auto report = [&](const char* name, const std::string& key, const gtsam::Values& v, double step, double ms) {
         const gtsam::Pose3 last = v.at<gtsam::Pose3>(X(n - 1));
         const double cm = 100 * (last.translation() - truth.translation()).norm();
