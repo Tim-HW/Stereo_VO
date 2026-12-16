@@ -6,6 +6,7 @@
 # Usage (on the host, from anywhere):
 #   ./run.sh                          # sequence 00 with the Features and Trajectory windows
 #   ./run.sh sequence:=05 fps:=5.0    # any kitti_stereo_vo.launch.py argument
+#   ./run.sh rviz:=true               # also the 3D view in RViz
 #   ./run.sh display:=false           # headless
 #   ./run.sh --yes                    # download KITTI without asking, if it is missing
 #

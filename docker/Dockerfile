@@ -14,7 +14,7 @@ RUN apt-get update && \
     add-apt-repository -y ppa:borglab/gtsam-release-4.3
 
 # -----------------------------------------------------------------------------
-# 2. Dependencies (no RViz/Gazebo: the VO draws with cv::imshow)
+# 2. Dependencies (the VO draws with cv::imshow; RViz for the optional 3D view)
 # -----------------------------------------------------------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
         # GTSAM, plus what its GTSAMConfig.cmake needs but libgtsam-dev does not pull in
@@ -31,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         # Vision
         libopencv-dev \
         ros-${ROS_DISTRO}-cv-bridge \
+        ros-${ROS_DISTRO}-rviz2 \
         # Python tools (evaluate_kitti.py, build_osm_background.py)
         python3-numpy \
         python3-opencv \

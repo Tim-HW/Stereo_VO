@@ -14,6 +14,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(cv_bridge REQUIRED)
+find_package(visualization_msgs REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs highgui features2d video calib3d)
 find_package(GTSAM REQUIRED)
 
@@ -42,7 +43,8 @@ target_link_libraries(kitti_runner twin_vo_core)
 # ---- ROS 2 nodes
 add_executable(stereo_vo_node src/stereo_vo_node.cpp)
 target_link_libraries(stereo_vo_node twin_vo_core)
-ament_target_dependencies(stereo_vo_node rclcpp sensor_msgs geometry_msgs nav_msgs tf2_ros cv_bridge)
+ament_target_dependencies(stereo_vo_node rclcpp sensor_msgs geometry_msgs nav_msgs tf2_ros cv_bridge
+  visualization_msgs)
 
 add_executable(kitti_reader src/kitti_reader_node.cpp)
 target_link_libraries(kitti_reader ${OpenCV_LIBS})
@@ -55,6 +57,6 @@ install(TARGETS twin_vo_core EXPORT twin_voTargets ARCHIVE DESTINATION lib)
 install(DIRECTORY include/ DESTINATION include)
 ament_export_targets(twin_voTargets HAS_LIBRARY_TARGET)
 ament_export_dependencies(OpenCV GTSAM)
-install(DIRECTORY launch config python DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch config python rviz DESTINATION share/${PROJECT_NAME})
 
 ament_package()

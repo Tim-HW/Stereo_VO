@@ -15,10 +15,13 @@
   <depend>nav_msgs</depend>
   <depend>tf2_ros</depend>
   <depend>cv_bridge</depend>
+  <depend>visualization_msgs</depend>
   <depend>libopencv-dev</depend>
   <!-- GTSAM 4.3+ is also needed (its std::shared_ptr API). It is not declared, so that rosdep
-       does not install ROS's own build over it, which may predate 4.3. Install libgtsam-dev from ppa:borglab/gtsam-release-4.3,
-       as docker/Dockerfile does. -->
+       does not install ROS's own build over it, which may predate 4.3. Install libgtsam-dev
+       from ppa:borglab/gtsam-release-4.3, as docker/Dockerfile does. -->
+
+  <exec_depend>rviz2</exec_depend>
 
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>

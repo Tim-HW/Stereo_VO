@@ -57,6 +57,8 @@ public:
     const gtsam::Pose3& pose() const { return pose_; }
     int frameCount() const { return frame_count_; }
     const StereoConfig& config() const { return config_; }
+    // Poses and landmarks of the bundle adjustment window, for display (empty when it is off)
+    WindowState window() const { return ba_ ? ba_->window() : WindowState{}; }
 
 private:
     StereoConfig config_;

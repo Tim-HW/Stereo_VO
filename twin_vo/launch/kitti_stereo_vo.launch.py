@@ -6,8 +6,11 @@ Arguments:
   ground_truth  publish ground truth for display/evaluation (true/false)
   trajectory_output  where to write the estimated poses (frame index + KITTI 3x4)
   display     show the Features and Trajectory windows (true/false)
+  rviz        open RViz: the camera, its path and the bundle adjustment window in 3D (true/false)
 
-Publishes nav_msgs/Odometry on /stereo_vo/odometry and TF odom -> camera_optical.
+Publishes nav_msgs/Odometry on /stereo_vo/odometry and TF odom -> camera_optical, plus two static
+transforms for viewing: map -> odom turns the optical frame (z forward, y down) to z up, and
+camera_optical -> camera_link is the camera in the same z-up convention, for RViz to follow.
 
 Example:
   ros2 launch twin_vo kitti_stereo_vo.launch.py sequence:=00
@@ -17,6 +20,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -31,8 +35,18 @@ def launch_setup(context):
     if not output:
         output = os.path.expanduser(f'~/ros2_ws/results/stereo_{seq}.txt')
     share = get_package_share_directory('twin_vo')
+    # Optical (x right, y down, z forward) -> ROS body (x forward, y left, z up): roll -90, yaw -90
+    optical = ['--qx', '-0.5', '--qy', '0.5', '--qz', '-0.5', '--qw', '0.5']
+    body = ['--qx', '0.5', '--qy', '-0.5', '--qz', '0.5', '--qw', '0.5']  # the inverse
 
     return [
+        Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom',
+             arguments=optical + ['--frame-id', 'map', '--child-frame-id', 'odom']),
+        Node(package='tf2_ros', executable='static_transform_publisher', name='camera_link',
+             arguments=body + ['--frame-id', 'camera_optical', '--child-frame-id', 'camera_link']),
+        Node(package='rviz2', executable='rviz2', name='rviz2',
+             arguments=['-d', os.path.join(share, 'rviz', 'twin_vo.rviz')],
+             condition=IfCondition(LaunchConfiguration('rviz'))),
         Node(
             package='twin_vo',
             executable='kitti_reader',
@@ -72,5 +86,6 @@ def generate_launch_description():
         DeclareLaunchArgument('ground_truth', default_value='true'),
         DeclareLaunchArgument('trajectory_output', default_value=''),
         DeclareLaunchArgument('display', default_value='true'),
+        DeclareLaunchArgument('rviz', default_value='false'),
         OpaqueFunction(function=launch_setup),
     ])
