@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download only the KITTI odometry frames you need, straight from KITTI's server.
 
-The grayscale archive is 22 GB; the labs read 1 200 frames of sequence 00 (about 1 GB). The
+The grayscale archive is 22 GB; the labs read 1 200 frames of sequence 00 (about 600 MB). The
 server accepts HTTP range requests, so this reads the archive's table of contents and fetches
 just the requested files, laid out as if you had unzipped the whole archive:
 

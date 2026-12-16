@@ -87,7 +87,8 @@
   "lab05": {
     "end_m": "7.4",
     "driven_m": "359",
-    "end_pct": "2.07"
+    "end_pct": "2.07",
+    "outlier_pct": "2.11"
   },
   "lab07": {
     "odometry_m": "1.45",

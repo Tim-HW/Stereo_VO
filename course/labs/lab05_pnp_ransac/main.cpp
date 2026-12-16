@@ -98,6 +98,7 @@ int main() {
     gtsam::Pose3 pose, last_motion;
     int failures = 0;
     double driven = 0;
+    size_t matches = 0, outliers = 0;  // over the frames where RANSAC found a pose
     for (size_t i = 0; i < n; ++i) {
         char name[32];
         std::snprintf(name, sizeof(name), "%06zu.png", i);
@@ -118,6 +119,8 @@ int main() {
             std::vector<int> in;
             if (ransacPnP(obj, img, K, 2.0, camera.pnp_min_inliers, r, t, in)) {
                 last_motion = cameraMotion(r, t);
+                matches += obj.size();
+                outliers += obj.size() - in.size();
             } else {
                 ++failures;  // keep the previous motion: constant velocity
             }
@@ -136,6 +139,9 @@ int main() {
     lab::record("lab05.end_m", end_error);
     lab::record("lab05.driven_m", driven);
     lab::record("lab05.end_pct", 100 * end_error / driven);
+    const double outlier_pct = matches ? 100.0 * outliers / matches : 0;
+    lab::record("lab05.outlier_pct", outlier_pct);
+    std::printf("  RANSAC set aside %.1f %% of %zu matches as outliers (over 2 px off).\n", outlier_pct, matches);
     lab::check(end_error / driven < 0.03 && failures < 5, "your VO stays within 3 % of the distance", buf);
     return lab::finish();
 }
