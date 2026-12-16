@@ -1,11 +1,17 @@
 #pragma once
 // Lab 9: from a dataset to your own robot
 //
-// 1. Calibration: KITTI's calib.txt has one rectified 3x4 projection matrix per camera,
-//      P = [ fx  0 cx  -fx*b ]
-//          [  0 fy cy    0   ]      (b = 0 for the left camera P0, b = baseline for P1)
-//          [  0  0  1    0   ]
-//    as 12 numbers after a label, row by row:  "P1: fx 0 cx -fx*b 0 fy cy 0 0 0 1 0".
+// 1. Calibration: a ROS camera driver publishes a sensor_msgs/msg/CameraInfo next to its images.
+//    For a stereo pair, ROS's camera_calibration saves one per camera, left.yaml and right.yaml;
+//    the harness loads KITTI's (calibration/kitti_left.yaml and kitti_right.yaml) into two
+//    messages. Each holds three matrices as row-major arrays:
+//      k  3x3  the raw, distorted image's intrinsics
+//      r  3x3  the rotation that rectifies the camera
+//      p  3x4  the rectified image's camera:
+//                [ fx' 0  cx'  Tx ]
+//                [ 0  fy' cy'  0  ]    Tx = 0 for the left camera,
+//                [ 0   0   1   0  ]    Tx = -fx' * b for the right one
+//    A camera that is not calibrated sends zeros: k[0] == 0.
 //
 // 2. Frames: VO poses use the optical convention (x right, y down, z forward). ROS robots use
 //    REP 103 body axes (x forward, y left, z up). A static transform T_body_cam says where the
@@ -13,13 +19,17 @@
 
 #include "twin_vo/stereo_config.hpp"
 
+#include <sensor_msgs/msg/camera_info.hpp>
+
 #include <gtsam/geometry/Pose3.h>
 
 #include <string>
 
-// Read fx, fy, cx, cy from the "P0:" line and the baseline from the "P1:" line of a KITTI
-// calib.txt. Other fields keep StereoConfig's defaults. Throw std::runtime_error if a line is missing.
-twin_vo::StereoConfig configFromKittiCalib(const std::string& path);
+// twin_vo runs on rectified images: take fx, fy, cx, cy from the left camera's p and the baseline
+// from the right camera's. Other fields keep StereoConfig's defaults. Throw std::runtime_error if
+// a camera is not calibrated, or if the right camera's Tx is not negative (left and right swapped).
+twin_vo::StereoConfig configFromCameraInfo(const sensor_msgs::msg::CameraInfo& left,
+                                           const sensor_msgs::msg::CameraInfo& right);
 
 // Rotation of the optical frame in the body frame, R_body_optical, for a camera looking
 // straight ahead: its columns are the optical x, y, z axes written in body coordinates.

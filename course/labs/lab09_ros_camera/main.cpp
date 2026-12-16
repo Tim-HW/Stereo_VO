@@ -1,41 +1,99 @@
 // Lab 9 harness: do not edit. Edit exercise.cpp, rebuild, and run:
 //   ros2 run twin_vo_labs lab09_ros_camera
 //
-// Part 1 reads KITTI's calibration and a second, made-up camera. Part 2 turns KITTI ground
-// truth into a REP 103 body trajectory and checks that it behaves like a car.
+// Part 1 reads KITTI's stereo calibration as ROS writes it, one camera_info YAML file per camera,
+// and turns it into twin_vo's settings. Part 2 turns KITTI ground truth into a REP 103 body
+// trajectory and checks that it behaves like a car.
 
 #include "exercise.hpp"
 #include "kitti_poses.hpp"
 #include "lab.hpp"
 
+#include <opencv2/core/persistence.hpp>
+
+#include <algorithm>
 #include <cmath>
+#include <exception>
 #include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+// Load a camera_info YAML file, as camera_calibration writes it, into the ROS message. OpenCV
+// 4.6 only reads YAML that starts with "%YAML:1.0", which ROS's files do not, so add it.
+sensor_msgs::msg::CameraInfo loadCameraInfo(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("cannot open " + path);
+    std::stringstream text;
+    text << "%YAML:1.0\n" << file.rdbuf();
+    cv::FileStorage fs(text.str(), cv::FileStorage::READ | cv::FileStorage::MEMORY);
+    auto read = [&](const char* key, auto& out) {
+        std::vector<double> v;
+        fs[key]["data"] >> v;
+        if (v.size() != out.size()) throw std::runtime_error(std::string("bad ") + key + " in " + path);
+        std::copy(v.begin(), v.end(), out.begin());
+    };
+    sensor_msgs::msg::CameraInfo info;
+    info.width = static_cast<int>(fs["image_width"]);
+    info.height = static_cast<int>(fs["image_height"]);
+    info.distortion_model = static_cast<std::string>(fs["distortion_model"]);
+    info.d.resize(5);
+    read("camera_matrix", info.k);
+    read("distortion_coefficients", info.d);
+    read("rectification_matrix", info.r);
+    read("projection_matrix", info.p);
+    return info;
+}
+
+// true if configFromCameraInfo(left, right) throws
+bool rejects(const sensor_msgs::msg::CameraInfo& left, const sensor_msgs::msg::CameraInfo& right) {
+    try {
+        configFromCameraInfo(left, right);
+    } catch (const std::exception&) {
+        return true;
+    }
+    return false;
+}
+}  // namespace
 
 int main() {
     char buf[220];
 
     // ------------------------------------------------------------------ part 1
-    lab::section("Part 1: calibration files");
-    const auto kitti = configFromKittiCalib(lab::kittiSequence("00") + "/calib.txt");
-    const auto yaml = twin_vo::StereoConfig::load(lab::twinVoConfig());
-    std::snprintf(buf, sizeof(buf), "fx %.3f, cx %.3f, cy %.3f, baseline %.6f m", kitti.fx, kitti.cx, kitti.cy,
-                  kitti.baseline);
-    lab::check(std::abs(kitti.fx - yaml.fx) < 1e-6 && std::abs(kitti.cx - yaml.cx) < 1e-6 &&
-                   std::abs(kitti.cy - yaml.cy) < 1e-6 && std::abs(kitti.baseline - yaml.baseline) < 1e-6,
-               "KITTI 00 matches config/kitti.yaml", buf);
-
-    const std::string other = "lab09_other_camera.txt";  // a small 12 cm stereo camera
-    {
-        std::ofstream f(other);
-        f << "P0: 4.5e+02 0 3.2e+02 0 0 4.5e+02 2.4e+02 0 0 0 1 0\n"
-             "P1: 4.5e+02 0 3.2e+02 -5.4e+01 0 4.5e+02 2.4e+02 0 0 0 1 0\n";
+    lab::section("Part 1: a ROS stereo calibration");
+    const std::string dir = std::string(TWIN_VO_REPO) + "/course/labs/lab09_ros_camera/calibration/";
+    sensor_msgs::msg::CameraInfo left, right;
+    try {
+        left = loadCameraInfo(dir + "kitti_left.yaml");
+        right = loadCameraInfo(dir + "kitti_right.yaml");
+    } catch (const std::exception& e) {
+        lab::check(false, "the harness loads the calibration files", e.what());
+        return lab::finish();
     }
-    const auto small = configFromKittiCalib(other);
-    std::snprintf(buf, sizeof(buf), "fx %.1f, baseline %.3f m", small.fx, small.baseline);
-    lab::check(std::abs(small.fx - 450) < 1e-9 && std::abs(small.baseline - 0.12) < 1e-9,
-               "another camera's file", buf);
-    std::printf("  With b = 0.12 m and fx = 450 px, 0.5 px of disparity error costs %.1f m at 10 m (KITTI: %.2f m).\n",
-                10.0 * 10.0 / (small.fx * small.baseline) * 0.5, 10.0 * 10.0 / (kitti.fx * kitti.baseline) * 0.5);
+    std::printf("  Loaded kitti_left.yaml and kitti_right.yaml: %u x %u images, %s distortion.\n", left.width,
+                left.height, left.distortion_model.c_str());
+    std::printf("  The raw image's k: fx %.3f, cx %.3f, cy %.3f\n", left.k[0], left.k[2], left.k[5]);
+
+    twin_vo::StereoConfig cam;
+    try {
+        cam = configFromCameraInfo(left, right);
+    } catch (const std::exception& e) {
+        lab::check(false, "KITTI's calibration is accepted", e.what());
+        return lab::finish();
+    }
+    const auto yaml = twin_vo::StereoConfig::load(lab::twinVoConfig());
+    std::snprintf(buf, sizeof(buf), "fx %.3f, cx %.3f, cy %.3f, baseline %.4f m%s", cam.fx, cam.cx, cam.cy,
+                  cam.baseline, cam.fx == left.k[0] ? " (that fx is k's: twin_vo needs p's)" : "");
+    lab::check(std::abs(cam.fx - yaml.fx) < 1e-6 && std::abs(cam.fy - yaml.fy) < 1e-6 &&
+                   std::abs(cam.cx - yaml.cx) < 1e-6 && std::abs(cam.cy - yaml.cy) < 1e-6 &&
+                   std::abs(cam.baseline - yaml.baseline) < 1e-6,
+               "the rectified camera matches config/kitti.yaml", buf);
+    lab::check(rejects(right, left), "left and right swapped are rejected", "the right camera's Tx must be < 0");
+    lab::check(rejects(sensor_msgs::msg::CameraInfo(), right), "an uncalibrated camera is rejected",
+               "k[0] == 0");
+    std::printf("  A 12 cm rig with fx = 450 px: 0.5 px of disparity error costs %.1f m at 10 m (KITTI: %.2f m).\n",
+                10.0 * 10.0 / (450 * 0.12) * 0.5, 10.0 * 10.0 / (yaml.fx * yaml.baseline) * 0.5);
 
     // ------------------------------------------------------------------ part 2
     lab::section("Part 2: optical frame -> REP 103 body frame");

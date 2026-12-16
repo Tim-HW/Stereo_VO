@@ -1,13 +1,13 @@
 #include "exercise.hpp"
 
-#include <fstream>
-#include <sstream>
 #include <stdexcept>
 
-twin_vo::StereoConfig configFromKittiCalib(const std::string& path) {
+twin_vo::StereoConfig configFromCameraInfo(const sensor_msgs::msg::CameraInfo& left,
+                                           const sensor_msgs::msg::CameraInfo& right) {
     twin_vo::StereoConfig config;
-    // TODO: find the "P0:" and "P1:" lines, read their 12 numbers
-    (void)path;
+    // TODO: which of k and p describes the rectified image? p[3] is row 0, column 3.
+    (void)left;
+    (void)right;
     return config;
 }
 

@@ -382,4 +382,4 @@ machine.
 
 ## 📄 License
 
-MIT, for the code and the course, see [LICENSE](LICENSE). Map data © OpenStreetMap contributors (ODbL).
+MIT, for the code and the course, see [LICENSE](LICENSE). Map data © OpenStreetMap contributors (ODbL). Lab 9's two calibration files in `course/labs/lab09_ros_camera/calibration/` are derived from KITTI and stay under its CC BY-NC-SA 3.0 license.

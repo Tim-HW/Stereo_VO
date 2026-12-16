@@ -26,6 +26,9 @@ module where it is introduced is in brackets.</p>
   <tr><td><strong>Block matching</strong> [4]</td><td>Finding a pixel's match by comparing a small window around it with windows along the same row of the other image, e.g. with SSD.</td></tr>
   <tr><td><strong>Bundle adjustment (BA)</strong> [8]</td><td>Optimising camera poses and 3D landmarks together, so that every landmark reprojects onto every pixel where it was observed.</td></tr>
   <tr><td><strong>Camera frame</strong> [0]</td><td>Coordinates attached to the camera: <var>x</var> right, <var>y</var> down, <var>z</var> forward (optical convention).</td></tr>
+  <tr><td><strong>CameraInfo</strong> [9]</td><td>The ROS message, and YAML file, that holds one
+  camera's calibration: <var>K</var> and <var>D</var> for the raw image, <var>R</var> to rectify it,
+  and <var>P</var> for the rectified image.</td></tr>
   <tr><td><strong>Chaining</strong> [0]</td><td>Building the absolute pose from the previous one and the latest motion: <var>T</var><sub>w_curr</sub> = <var>T</var><sub>w_prev</sub> · <var>T</var><sub>prev_curr</sub>.</td></tr>
   <tr><td><strong>Corner</strong> [2]</td><td>A point whose surrounding patch changes whichever way it moves, so it can be located in both directions.</td></tr>
   <tr><td><strong>Depth</strong> [1]</td><td>A point's <var>Z</var> coordinate in the camera frame: its distance along the optical axis, not along the ray.</td></tr>

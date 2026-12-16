@@ -27,7 +27,8 @@ to check before you trust a stereo VO on your own hardware.</p>
 <div class="box goal">
   <span class="label">By the end you can</span>
   Run twin_vo as a ROS 2 node, convert its camera poses into a REP 103 body frame for the rest
-  of a robot, read a stereo calibration, and size a baseline for the depths you need.
+  of a robot, turn the stereo calibration ROS gives you into twin_vo's settings, and size a
+  baseline for the depths you need.
 </div>
 
 <h2>Recall <span class="time">3 min</span></h2>
@@ -58,7 +59,7 @@ to check before you trust a stereo VO on your own hardware.</p>
 </div>
 </div>
 
-<h2>The live node <span class="time">2 min</span></h2>
+<h2>The live node <span class="time">1 min</span></h2>
 
 <p>Everything so far ran offline. The same <code>StereoOdometry</code> class runs inside a ROS 2
 node,
@@ -73,11 +74,12 @@ node that publishes the images as a camera driver would:</p>
 <span class="c"># or, inside the dev container</span>
 ros2 launch twin_vo kitti_stereo_vo.launch.py sequence:=00</code></pre>
 
-<p>For your own camera, point <code>left_topic</code> and <code>right_topic</code> at its driver
-and <code>calibration_path</code> at its calibration, set <code>ground_truth_topic</code> to
-<code>""</code>, and the node runs unchanged.</p>
+<p>For your own camera, point <code>left_topic</code> and <code>right_topic</code> at its rectified
+images and <code>calibration_path</code> at a copy of <code>config/kitti.yaml</code> holding its
+calibration, set <code>ground_truth_topic</code> to <code>""</code>, and the node runs unchanged.
+The last section shows where those images and numbers come from.</p>
 
-<h2>Frames: optical vs body <span class="time">4 min</span></h2>
+<h2>Frames: optical vs body <span class="time">3 min</span></h2>
 
 <figure>
 <svg viewBox="0 0 640 220" role="img" aria-label="Two coordinate frames drawn from behind and above the car. Left, the camera optical frame: z forward, x right, y down. Right, the REP 103 body frame: x forward, y left, z up." style="width:100%;height:auto;font-family:system-ui,sans-serif;font-size:14px">
@@ -121,7 +123,7 @@ rest of the robot wants, the body's pose in its first body frame, is</p>
 writes this. twin_vo itself publishes the camera frame and leaves the mounting to a static
 transform, as the node's header says.</p>
 
-<h2>Where VO fits: the odom frame <span class="time">2 min</span></h2>
+<h2>Where VO fits: the odom frame <span class="time">1 min</span></h2>
 
 <p>REP 105 defines the frames of a mobile robot. The <code>odom</code> frame is world-fixed;
 the robot's pose in it "can drift over time, without any bounds" but "is guaranteed to be
@@ -131,12 +133,40 @@ modules 0–8 built: smooth, locally accurate, drifting. Correcting the drift (w
 loop closures) is the job of a separate <code>map</code> → <code>odom</code> transform, which is
 SLAM's territory.</p>
 
-<h2>Your own stereo camera <span class="time">2 min</span></h2>
+<h2>Your own stereo camera <span class="time">5 min</span></h2>
+
+<p>KITTI ships its images already rectified, with the rectified cameras in <code>calib.txt</code>.
+Your camera gives you raw images, so the calibration comes first. ROS's
+<code>camera_calibration</code> has a stereo mode, run with the left and right
+<code>image_raw</code> topics and a checkerboard; its SAVE button writes
+<code>/tmp/calibrationdata.tar.gz</code>, which holds <code>left.yaml</code> and
+<code>right.yaml</code>.<span class="sidenote-number"></span><span class="sidenote"><a href="https://github.com/ros-perception/image_pipeline/blob/rolling/camera_calibration/doc/tutorial_stereo.rst"><code>camera_calibration</code>:
+stereo calibration tutorial</a>, the command and the SAVE step.</span> Each file is one camera's
+<code>sensor_msgs/CameraInfo</code>, the message a camera driver publishes on its
+<code>camera_info</code> topic next to the images.<span class="sidenote-number"></span><span class="sidenote"><a href="https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/CameraInfo.msg"><code>CameraInfo.msg</code></a>,
+the comments above <code>d</code>, <code>k</code>, <code>r</code> and <code>p</code>.</span> It holds
+four matrices; lab 9 reads KITTI's own calibration, converted to these files:</p>
+
+<table>
+  <tr><th>Field</th><th>Size</th><th>What it describes</th><th>KITTI, left camera</th></tr>
+  <tr><td><var>K</var></td><td>3×3</td><td>the raw image, before undistortion</td><td><var>f<sub>x</sub></var> = 979.9 px</td></tr>
+  <tr><td><var>D</var></td><td>5</td><td>the lens distortion (<code>plumb_bob</code>)</td><td><var>k</var><sub>1</sub> = −0.37</td></tr>
+  <tr><td><var>R</var></td><td>3×3</td><td>the rotation that makes the two image planes parallel</td><td>0.65°</td></tr>
+  <tr><td><var>P</var></td><td>3×4</td><td>the rectified image: <var>f<sub>x</sub></var>′, <var>c<sub>x</sub></var>′, <var>c<sub>y</sub></var>′ and <var>T<sub>x</sub></var></td><td><var>f<sub>x</sub></var>′ = 718.9 px</td></tr>
+</table>
 
 <ul>
-  <li><strong>Calibrate</strong> both cameras and their relative pose with a checkerboard; ROS's
-  <a href="https://docs.ros.org/en/rolling/p/camera_calibration/"><code>camera_calibration</code></a>
-  package has a stereo mode. Everything in modules 1–8 assumes rectified images.</li>
+  <li><strong>Configure from <var>P</var>, not <var>K</var>.</strong> Every module so far works on
+  rectified images, and <var>P</var> is the camera that took them. For the right camera,
+  <var>P</var>[0,3] = <var>T<sub>x</sub></var> = −<var>f<sub>x</sub></var>′<var>b</var>, the same
+  form as KITTI's <code>P1</code> (<a href="0002-stereo-geometry.html">module 1</a>), so
+  <var>b</var> = −<var>T<sub>x</sub></var>/<var>f<sub>x</sub></var>′. With <var>K</var>'s 979.9 px
+  instead, every depth <var>f<sub>x</sub></var><var>b</var>/<var>d</var> would come out 36 % too
+  large.</li>
+  <li><strong>Rectify on the robot.</strong> <a href="https://github.com/ros-perception/image_pipeline/tree/rolling/stereo_image_proc"><code>stereo_image_proc</code></a>
+  turns each camera's <code>image_raw</code> and <code>camera_info</code> into rectified images
+  (<code>left/image_rect</code>, <code>right/image_rect</code>): point twin_vo's
+  <code>left_topic</code> and <code>right_topic</code> at those.</li>
   <li><strong>Size the baseline</strong> for your depths with module 1:
   δ<var>Z</var> = <var>Z</var><sup>2</sup>/(<var>f<sub>x</sub></var><var>b</var>) · δ<var>d</var>.
   A 12 cm rig with <var>f<sub>x</sub></var> = 450 px loses about 0.9 m at 10 m per half pixel,
@@ -153,19 +183,21 @@ SLAM's territory.</p>
 <ol class="steps">
   <li><strong>Run</strong> the lab as it is:
 <pre><code>ros2 run twin_vo_labs lab09_ros_camera</code></pre>
-  <p class="expected">Expected: three <code>[FAIL]</code> lines.</p></li>
+  <p class="expected">Expected: four <code>[FAIL]</code> lines.</p></li>
 
   <li><strong>Open</strong> <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab09_ros_camera/exercise.cpp"><code>course/labs/lab09_ros_camera/exercise.cpp</code></a>.
-  Write <code>configFromKittiCalib()</code>: parse the <code>P0:</code> and <code>P1:</code> lines of
-  <code>calib.txt</code> (the format is in the header) and recover the baseline from
-  <var>P</var><sub>1</sub>[0,3] = −<var>f<sub>x</sub></var><var>b</var>. Then
+  Write <code>configFromCameraInfo()</code>: it gets the two <code>CameraInfo</code> messages the
+  harness loaded from <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/course/labs/lab09_ros_camera/calibration/kitti_left.yaml"><code>kitti_left.yaml</code></a>
+  and <code>kitti_right.yaml</code>, and returns twin_vo's settings: the intrinsics from the left
+  <var>P</var>, the baseline from the right one, and an exception for a swapped pair or an
+  uncalibrated camera (<var>K</var>[0] = 0). Then
   <code>bodyFromOptical()</code>: its columns are the optical axes written in body coordinates,
   straight from the figure above. Last, <code>toBodyFrame()</code>.</li>
 
   <li><strong>Rebuild and run</strong>:
 <pre><code>colcon build --packages-select twin_vo_labs &amp;&amp; ros2 run twin_vo_labs lab09_ros_camera</code></pre>
-  <p class="expected">Part 1 reads KITTI's calibration (it must match <code>config/kitti.yaml</code>:
-  baseline 0.537 m) and a small indoor rig's. Part 2 converts 1 000 ground-truth poses into the
+  <p class="expected">Part 1 prints the raw <var>K</var>, then your settings, which must match
+  <code>config/kitti.yaml</code> (<var>f<sub>x</sub></var> 718.856 px, baseline 0.537 m). Part 2 converts 1 000 ground-truth poses into the
   body frame: the car must drive along its own +<var>x</var>, and its height must stay small
   compared with the distance (KITTI 00 climbs about <!--r lab09.max_height_m:0-->11<!--/r--> m over <!--r lab09.driven_m:0-->715<!--/r--> m).</p></li>
 
@@ -204,14 +236,16 @@ SLAM's territory.</p>
 </div>
 
 <div class="quiz" data-answer="3">
-  <p class="q">You swap KITTI's 54 cm stereo rig for a 12 cm one with the same focal length. At 20 m, the depth error per pixel of disparity error becomes</p>
+  <p class="q">A stereo calibration gives <var>K</var> with <var>f<sub>x</sub></var> = 980 px and <var>P</var> with <var>f<sub>x</sub></var>′ = 719 px. On rectified images, twin_vo should use</p>
   <div class="options">
-    <button>roughly unchanged from before</button>
-    <button>about twice as large</button>
-    <button>about half as large</button>
-    <button>about 4.5 times larger</button>
+    <button><var>K</var>'s 980 px, from the raw image</button>
+    <button>their mean, about 850 px, as a compromise</button>
+    <button>either one, the results are the same</button>
+    <button><var>P</var>'s 719 px, from the rectified image</button>
   </div>
-  <p class="feedback">δ<var>Z</var> ∝ 1/<var>b</var>, and 0.537 / 0.12 ≈ 4.5.</p>
+  <p class="feedback"><var>P</var> is the camera that took the rectified images.
+  <var>K</var> describes the raw, distorted image; with its 980 px every depth would come out
+  36 % too large.</p>
 </div>
 
 <div class="quiz" data-answer="1">

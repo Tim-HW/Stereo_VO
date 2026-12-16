@@ -1,34 +1,19 @@
 #include "exercise.hpp"
 
-#include <fstream>
-#include <sstream>
 #include <stdexcept>
 
-namespace {
-bool readMatrix(const std::string& path, const std::string& label, double P[12]) {
-    std::ifstream file(path);
-    std::string line;
-    while (std::getline(file, line)) {
-        if (line.rfind(label, 0) != 0) continue;
-        std::istringstream iss(line.substr(label.size()));
-        for (int i = 0; i < 12; ++i)
-            if (!(iss >> P[i])) return false;
-        return true;
-    }
-    return false;
-}
-}  // namespace
-
-twin_vo::StereoConfig configFromKittiCalib(const std::string& path) {
-    double P0[12], P1[12];
-    if (!readMatrix(path, "P0:", P0) || !readMatrix(path, "P1:", P1))
-        throw std::runtime_error("no P0/P1 in " + path);
+twin_vo::StereoConfig configFromCameraInfo(const sensor_msgs::msg::CameraInfo& left,
+                                           const sensor_msgs::msg::CameraInfo& right) {
+    if (left.k[0] == 0.0 || left.p[0] == 0.0 || right.k[0] == 0.0 || right.p[0] == 0.0)
+        throw std::runtime_error("a camera is not calibrated");
+    // the right camera sits at +b along x, so Tx = -fx * b < 0
+    if (!(right.p[3] < 0)) throw std::runtime_error("the right camera has Tx >= 0: left and right swapped?");
     twin_vo::StereoConfig config;
-    config.fx = P0[0];
-    config.cx = P0[2];
-    config.fy = P0[5];
-    config.cy = P0[6];
-    config.baseline = -P1[3] / P1[0];
+    config.fx = left.p[0];
+    config.cx = left.p[2];
+    config.fy = left.p[5];
+    config.cy = left.p[6];
+    config.baseline = -right.p[3] / right.p[0];
     return config;
 }
 

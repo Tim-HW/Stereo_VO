@@ -15,6 +15,7 @@ find_package(ament_cmake REQUIRED)
 find_package(twin_vo REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(GTSAM REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 # The repository root, to find doc/data/KITTI
 get_filename_component(TWIN_VO_REPO "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
@@ -42,6 +43,7 @@ add_lab(lab06_metrics)
 add_lab(lab07_factor_graph)
 add_lab(lab08_bundle_adjustment)
 add_lab(lab09_ros_camera)
+target_link_libraries(lab09_ros_camera ${sensor_msgs_TARGETS})
 
 # Lab 10 also uses glass-core (header-only parts), a git submodule. If it is missing:
 #   git submodule update --init course/labs/third_party/glass-core

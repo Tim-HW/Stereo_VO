@@ -52,8 +52,16 @@
   Body axes x forward, y left, z up; `_optical` frames z forward, x right, y down. Use for: module 9.
 - [Standard: REP 105, Coordinate Frames for Mobile Platforms](https://www.ros.org/reps/rep-0105.html)
   The odom frame: world-fixed, continuous, drifts without bound; visual odometry named as a typical source. Primary source for module 9.
-- [Docs: ROS `camera_calibration`](https://docs.ros.org/en/rolling/p/camera_calibration/)
-  Monocular and stereo calibration with a checkerboard. Use for: module 9.
+- [Docs: ROS `camera_calibration`, stereo tutorial](https://github.com/ros-perception/image_pipeline/blob/rolling/camera_calibration/doc/tutorial_stereo.rst)
+  The `cameracalibrator` command for a stereo pair (`--approximate` for unsynchronised cameras); SAVE writes `/tmp/calibrationdata.tar.gz` with `left.yaml` and `right.yaml`. Use for: module 9.
+- [Code: `sensor_msgs/msg/CameraInfo.msg` (Jazzy)](https://github.com/ros2/common_interfaces/blob/jazzy/sensor_msgs/msg/CameraInfo.msg)
+  The calibration message: `k` for the raw image, `d`, `r` the rectifying rotation, `p` the rectified projection with `Tx = -fx' * B` for the right camera; `K[0] == 0.0` means uncalibrated. Use for: module 9 and lab 9.
+- [Docs: `camera_calibration_parsers`, YAML format](https://github.com/ros-perception/image_common/blob/rolling/camera_calibration_parsers/doc/overview.rst)
+  The YAML layout (`camera_matrix`, `distortion_coefficients`, `rectification_matrix`, `projection_matrix`) that lab 9's calibration files follow. Use for: lab 9.
+- [Code: `stereo_image_proc` README](https://github.com/ros-perception/image_pipeline/tree/rolling/stereo_image_proc)
+  Rectifies a stereo pair from `image_raw` and `camera_info`; the disparity node takes `left/image_rect` and `right/image_rect`. Use for: module 9.
+- [Data: KITTI raw calibration, 2011-10-03](https://s3.eu-central-1.amazonaws.com/avg-kitti/raw_data/2011_10_03_calib.zip)
+  `calib_cam_to_cam.txt` with `K_xx`, `D_xx`, `R_rect_xx`, `P_rect_xx` per camera; `P_rect_00` and `P_rect_01` equal odometry sequence 00's `P0` and `P1`. Source of lab 9's `calibration/kitti_*.yaml`. CC BY-NC-SA 3.0.
 
 ### Beyond the course (next-steps.html)
 

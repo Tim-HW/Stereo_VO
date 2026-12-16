@@ -1,0 +1,29 @@
+# KITTI stereo camera, left greyscale camera (cam0), recorded 2011-10-03: the
+# calibration of KITTI odometry sequence 00. Converted from the raw dataset's
+# calib_cam_to_cam.txt: K_00, D_00, R_rect_00 and P_rect_00.
+# KITTI's rectified images are 1241 x 376 (S_rect_00), the top-left part of the full
+# 1392 x 512 rectified image.
+# Source: Geiger, Lenz, Stiller, Urtasun, "Vision meets Robotics: The KITTI Dataset", IJRR 2013,
+# https://www.cvlibs.net/datasets/kitti/. Derived from KITTI data, this file is under KITTI's
+# license, CC BY-NC-SA 3.0, not the repository's MIT license.
+# Layout: the camera_info YAML that ROS's camera_calibration writes.
+image_width: 1392
+image_height: 512
+camera_name: kitti_left
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [979.92, 0, 690, 0, 974.1183, 248.6443, 0, 0, 1]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [-0.3745594, 0.2049385, 0.001110145, 0.001379375, -0.07084798]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [0.9999454, 0.007259129, -0.007519551, -0.007292213, 0.9999638, -0.004381729, 0.007487471, 0.004436324, 0.9999621]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [718.856, 0, 607.1928, 0, 0, 718.856, 185.2157, 0, 0, 0, 1, 0]
