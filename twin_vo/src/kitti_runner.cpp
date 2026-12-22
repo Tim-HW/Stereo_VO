@@ -38,7 +38,9 @@ constexpr const char* kUsage =
     "  --record DIR    save the two views as PNG files (works without a display)\n"
     "  --record-every N  save every Nth frame (default 1)\n"
     "  --max-frames N  stop after N frames\n"
-    "  --no-ba         PnP motion only, without bundle adjustment (for comparison)\n";
+    "  --no-ba         PnP motion only, without bundle adjustment (for comparison)\n"
+    "If the sequence folder has KITTI's calib.txt, its P0 and P1 replace the intrinsics and\n"
+    "baseline of --calib: KITTI's sequences were recorded with three different calibrations.\n";
 
 struct Options {
     std::string sequence, calib, output, gt, record;
@@ -127,6 +129,12 @@ int main(int argc, char** argv) {
     try {
         twin_vo::StereoConfig config = twin_vo::StereoConfig::load(opt.calib);
         if (opt.no_ba) config.bundle_adjustment = false;
+        const std::string kitti_calib = opt.sequence + "/calib.txt";
+        if (fs::exists(kitti_calib)) {
+            config.applyKittiCalib(kitti_calib);
+            std::printf("Camera from %s: fx %.4f, cx %.4f, cy %.4f, baseline %.6f m\n", kitti_calib.c_str(),
+                        config.fx, config.cx, config.cy, config.baseline);
+        }
         twin_vo::StereoOdometry vo(config);
         twin_vo::TrajectoryWriter writer(opt.output);
         std::unique_ptr<twin_vo::TrajectoryView> view;

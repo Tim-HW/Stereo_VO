@@ -34,6 +34,12 @@ struct StereoConfig {
     // out of range.
     static StereoConfig load(const std::string& path);
 
+    // Replace fx, fy, cx, cy and the baseline with a KITTI odometry calib.txt's: its P0 and P1
+    // lines, the rectified projection matrices of the left and right grey cameras. KITTI's
+    // sequences come from three recording days with different cameras: 00-02 (config/kitti.yaml),
+    // 03, and 04-21. Throws std::runtime_error if the file has no usable P0/P1.
+    void applyKittiCalib(const std::string& calib_txt);
+
     // 3x3 camera matrix (CV_64F)
     cv::Mat cameraMatrix() const;
 };

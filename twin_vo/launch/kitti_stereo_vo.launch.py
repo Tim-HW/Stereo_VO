@@ -71,6 +71,8 @@ def launch_setup(context):
                 'compressed': True,
                 'ground_truth_topic': '/kitti/pose' if ground_truth else '',
                 'calibration_path': os.path.join(share, 'config', 'kitti.yaml'),
+                # each sequence's own camera: KITTI used three calibrations
+                'kitti_calib_path': f'{data_root}/data_odometry_gray/dataset/sequences/{seq}/calib.txt',
                 'trajectory_output': output,
                 'display': LaunchConfiguration('display').perform(context).lower() == 'true',
             }],

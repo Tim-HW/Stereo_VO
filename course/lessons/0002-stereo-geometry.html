@@ -78,7 +78,9 @@ camera frame (<var>x</var> right, <var>y</var> down, <var>z</var> forward), to t
 twin_vo reads them from <a href="https://github.com/Tim-HW/Stereo_VO/blob/main/twin_vo/config/kitti.yaml"><code>config/kitti.yaml</code></a>:
 <var>f<sub>x</sub></var> = <var>f<sub>y</sub></var> = 718.856 px, <var>c<sub>x</sub></var> = 607.19,
 <var>c<sub>y</sub></var> = 185.22.<span class="sidenote-number"></span><span class="sidenote">They come
-from the rectified projection matrices in each sequence's <code>calib.txt</code>. The matrix's form
+from the rectified projection matrices in <code>calib.txt</code>, and hold for sequences 00 to 02.
+KITTI drove on three days with different cameras, so 03 and 04 to 21 have their own: twin_vo reads
+each sequence's <code>calib.txt</code> when it runs one. The matrix's form
 is equation (4) in Geiger et al.,
 <a href="https://www.cvlibs.net/publications/Geiger2013IJRR.pdf"><em>Vision meets Robotics: The
 KITTI Dataset</em></a>, IJRR 2013.</span></p>

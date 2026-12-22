@@ -10,7 +10,7 @@
 - Labs: C++ only, package twin_vo_labs in course/labs; students edit exercise.cpp only; checks
   test physical facts (not a copy of the solution); solutions via -DLAB_SOLUTIONS=ON.
 - Quiz options: same word count, correct position varied.
-- Quoted results: mark each number from a run as <!--r kitti00.ba.drift_pct-->0.96<!--/r--> (key:1 for one
+- Quoted results: mark each number from a run as <!--r kitti00.ba.drift_pct-->0.98<!--/r--> (key:1 for one
   decimal); values live in tools/results.json, derived ones in tools/check_course.py. After a new
   measurement, edit the JSON and run python3 course/tools/check_course.py --fix.
 - A source link with a line anchor (#L10-L20) carries data-first="..." and, for a range,

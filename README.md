@@ -46,9 +46,9 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 
 | Metric | Result |
 |---|---|
-| **KITTI drift** (100–800 m segments) | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %** translation, <!--r kitti00.ba.rot_deg_100m-->0.37<!--/r--> deg/100 m rotation |
-| **ATE RMSE** (rigid alignment, no scale correction) | <!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m |
-| **End-point error** | <!--r kitti00.ba.end_m:1-->6.6<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.18<!--/r--> % of the path) |
+| **KITTI drift** (100–800 m segments) | **<!--r kitti00.ba.drift_pct-->0.98<!--/r--> %** translation, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m rotation |
+| **ATE RMSE** (rigid alignment, no scale correction) | <!--r kitti00.ba.ate_m:1-->4.7<!--/r--> m |
+| **End-point error** | <!--r kitti00.ba.end_m:1-->5.1<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.14<!--/r--> % of the path) |
 | **Scale** | 3706 m estimated vs 3724 m ground truth (0.995) |
 | **Speed** | 55 frames/s offline (4 cores of an AMD Ryzen AI 7 350); 24 ms per frame through ROS at 10 Hz |
 
@@ -59,8 +59,18 @@ and the poses come from PnP alone:
 
 | | KITTI drift | ATE RMSE (rigid alignment) | End-point error |
 |---|---|---|---|
-| PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.66<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->15.9<!--/r--> m | <!--r kitti00.pnp.end_m:1-->28.3<!--/r--> m |
-| PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.96<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.37<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->3.9<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->6.6<!--/r--> m** |
+| PnP only (`--no-ba`) | <!--r kitti00.pnp.drift_pct-->1.73<!--/r--> %, <!--r kitti00.pnp.rot_deg_100m-->0.65<!--/r--> deg/100 m | <!--r kitti00.pnp.ate_m:1-->14.8<!--/r--> m | <!--r kitti00.pnp.end_m:1-->24.7<!--/r--> m |
+| PnP + bundle adjustment | **<!--r kitti00.ba.drift_pct-->0.98<!--/r--> %**, <!--r kitti00.ba.rot_deg_100m-->0.39<!--/r--> deg/100 m | **<!--r kitti00.ba.ate_m:1-->4.7<!--/r--> m** | **<!--r kitti00.ba.end_m:1-->5.1<!--/r--> m** |
+
+**The other sequences** (same settings, each with its own `calib.txt`; ground truth only to score):
+
+| Sequence | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| KITTI drift (%) | 0.98 | 40.8 | 0.98 | 0.93 | 1.21 | 0.82 | 0.93 | 0.65 | 1.39 | 1.08 | 0.66 |
+
+01 is a highway and twin_vo fails on it: PnP finds no motion on 145 of its 1101 frames, and the
+estimated path is a third too short. The features with a stereo depth there are mostly guardrail
+posts, which repeat every few metres; most of the rest is beyond `stereo_max_depth`.
 
 Without bundle adjustment PnP uses its own RANSAC threshold (`pnp_only_ransac_px`, 0.5 px in
 `kitti.yaml`). With bundle adjustment it uses 2 px; there the threshold makes no measurable difference.
@@ -146,6 +156,9 @@ python3 src/twin_vo/twin_vo/python/evaluate_kitti.py \
 ```
 
 `kitti_runner` processes every frame as fast as the CPU allows, so results are reproducible.
+KITTI recorded its sequences on three days with different calibrations (00–02, 03, 04–21), and
+`kitti.yaml` holds the first. When the sequence folder has KITTI's `calib.txt`, `kitti_runner`
+takes fx, fy, cx, cy and the baseline from its `P0` and `P1` lines and prints them.
 `ros2 run` only locates the program: no ROS graph is needed.
 
 | Option | Effect |
@@ -204,6 +217,7 @@ The RViz topics cost nothing while nobody subscribes.
 | Parameter | Default | Meaning |
 |---|---|---|
 | `calibration_path` | — | Camera config, e.g. `config/kitti.yaml` |
+| `kitti_calib_path` | `""` | A KITTI `calib.txt`: its `P0`/`P1` replace the intrinsics and baseline. The launch file sets it to the sequence's own |
 | `compressed` | `true` | Image message type |
 | `odom_frame`, `camera_frame` | `odom`, `camera_optical` | TF frame names |
 | `publish_tf` | `true` | Broadcast the transform |
@@ -222,8 +236,8 @@ The RViz topics cost nothing while nobody subscribes.
 
 The pose covariance is the bundle adjustment's marginal covariance of the newest pose, about the
 axes of `odom_frame`. Like the drift, it grows with distance, and it shrinks again when the path
-returns towards the start. On its own it is overconfident: on KITTI the real position error is
-3–17 times the 1-sigma bundle adjustment reports, because the model assumes independent 1-pixel
+returns towards the start. On its own it is overconfident: on KITTI 00 and 08 the real position
+error is up to 16 times the 1-sigma bundle adjustment reports, because the model assumes independent 1-pixel
 errors and marginalization makes the window overconfident. `covariance_scale` multiplies it to
 compensate. The 50 in `kitti.yaml` (sigma × 7) was fitted on sequences 00 and 08: it puts 11 of
 their 19 checkpoints within 1 sigma, as expected for a 3-D Gaussian, and 18 within 2 sigma. It is

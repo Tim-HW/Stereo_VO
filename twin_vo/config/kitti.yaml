@@ -1,6 +1,7 @@
 %YAML:1.0
 
-#camera calibration
+#camera calibration: KITTI sequences 00-02. 03 and 04-21 used other cameras: kitti_runner and
+#the launch file read each sequence's calib.txt, which replaces fx, fy, cx, cy and the baseline.
 model_type: PINHOLE
 camera_name: camera
 image_width: 1241
@@ -31,9 +32,9 @@ pnp_min_inliers: 30
 max_stereo_factors: 150
 landmark_gate_px: 5.0       # retire a landmark that projects farther than this from a new sighting
 # The covariance from bundle adjustment alone is overconfident: on KITTI 00 and 08 the real
-# position error is 3-17x its sigma. 50 (sigma x 7) puts 11 of 19 checkpoints within 1 sigma
+# position error is up to 16x its sigma. 50 (sigma x 7) puts 11 of 19 checkpoints within 1 sigma
 # and 18 within 2. Set 1 for the raw bundle adjustment covariance.
 covariance_scale: 50.0
 bundle_adjustment: 1        # 0: PnP motion only, to see what bundle adjustment adds
 pnp_only_ransac_px: 0.5     # PnP's RANSAC threshold when bundle_adjustment is 0 (with it: 2 px).
-                            # On KITTI 00 and 08 without BA: 2.40 % -> 1.78 % and 2.78 % -> 2.50 % drift
+                            # On KITTI 00 and 08 without BA: 2.38 % -> 1.73 % and 1.81 % -> 1.64 % drift

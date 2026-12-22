@@ -1,6 +1,9 @@
 #include "twin_vo/stereo_config.hpp"
 
+#include <array>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 namespace twin_vo {
@@ -58,6 +61,31 @@ StereoConfig StereoConfig::load(const std::string& path) {
     require(c.covariance_scale > 0.0, "covariance_scale must be > 0");
     require(c.pnp_only_ransac_px > 0.0, "pnp_only_ransac_px must be > 0");
     return c;
+}
+
+void StereoConfig::applyKittiCalib(const std::string& calib_txt) {
+    std::ifstream file(calib_txt);
+    if (!file) throw std::runtime_error("cannot read " + calib_txt);
+    std::array<double, 12> P0{}, P1{};
+    bool has0 = false, has1 = false;
+    std::string line;
+    while (std::getline(file, line)) {
+        const bool is0 = line.rfind("P0:", 0) == 0, is1 = line.rfind("P1:", 0) == 0;
+        if (!is0 && !is1) continue;
+        std::istringstream values(line.substr(3));
+        auto& P = is0 ? P0 : P1;
+        bool ok = true;
+        for (double& v : P) ok = ok && static_cast<bool>(values >> v);
+        (is0 ? has0 : has1) = ok;
+    }
+    // P0 = [fx 0 cx 0; 0 fy cy 0; 0 0 1 0], P1 the same with -fx * baseline in its first row
+    if (!has0 || !has1 || P0[0] <= 0.0 || P0[5] <= 0.0 || P1[0] <= 0.0 || P1[3] >= 0.0)
+        throw std::runtime_error(calib_txt + ": needs P0 and P1 lines of 12 numbers, with P1[0,3] < 0");
+    fx = P0[0];
+    cx = P0[2];
+    fy = P0[5];
+    cy = P0[6];
+    baseline = -P1[3] / P1[0];
 }
 
 cv::Mat StereoConfig::cameraMatrix() const {

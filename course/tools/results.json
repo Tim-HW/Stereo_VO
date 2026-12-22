@@ -1,29 +1,29 @@
 {
   "_about": "Measured results quoted in the course and the README. Edit here, then run python3 course/tools/check_course.py --fix. Values are strings so they keep their digits. The labNN entries are recorded by the labs themselves (lab::record) and CI checks them within 1 %.",
   "kitti00": {
-    "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml; length from the ground truth. ate_m after a rigid (SE3) alignment, ate_raw_m without (both from evaluate_kitti.py)",
+    "_about": "Full KITTI 00 with kitti_runner and config/kitti.yaml, with the camera from the sequence's calib.txt; length from the ground truth. ate_m after a rigid (SE3) alignment, ate_raw_m without (both from evaluate_kitti.py)",
     "length_m": "3724.2",
     "pnp": {
-      "drift_pct": "1.78",
-      "rot_deg_100m": "0.66",
-      "ate_m": "15.92",
-      "ate_raw_m": "39.90",
-      "end_m": "28.33"
+      "drift_pct": "1.73",
+      "rot_deg_100m": "0.65",
+      "ate_m": "14.76",
+      "ate_raw_m": "37.98",
+      "end_m": "24.67"
     },
     "ba": {
-      "drift_pct": "0.96",
-      "rot_deg_100m": "0.37",
-      "ate_m": "3.94",
-      "ate_raw_m": "12.82",
-      "end_m": "6.64"
+      "drift_pct": "0.98",
+      "rot_deg_100m": "0.39",
+      "ate_m": "4.74",
+      "ate_raw_m": "13.72",
+      "end_m": "5.08"
     },
     "ba_nogate": {
-    "drift_pct": "1.07",
-    "restarts": "2",
-    "_about": "BA with landmark_gate_px set to 1e6 (gate off); restarts = 'bundle adjustment restarted' lines from kitti_runner"
-  },
-  "pnp_2px": {
-      "drift_pct": "2.40",
+      "drift_pct": "1.21",
+      "restarts": "1",
+      "_about": "BA with landmark_gate_px set to 1e6 (gate off); restarts = 'bundle adjustment restarted' lines from kitti_runner"
+    },
+    "pnp_2px": {
+      "drift_pct": "2.38",
       "_about": "PnP only with RANSAC at 2 px, before pnp_only_ransac_px"
     }
   },

@@ -56,6 +56,8 @@ public:
         const bool compressed = declare_parameter<bool>("compressed", true);
         const auto gt_topic = declare_parameter<std::string>("ground_truth_topic", "/kitti/pose");  // "" = none
         const auto calib = declare_parameter<std::string>("calibration_path", "");
+        // KITTI's calib.txt for the sequence played; its P0/P1 override calibration_path's camera
+        const auto kitti_calib = declare_parameter<std::string>("kitti_calib_path", "");
         const auto trajectory_output = declare_parameter<std::string>("trajectory_output", "");
         const bool display = declare_parameter<bool>("display", true);
         odom_frame_ = declare_parameter<std::string>("odom_frame", "odom");
@@ -65,7 +67,12 @@ public:
         if (queue_size < 1) throw std::invalid_argument("queue_size must be >= 1");
         max_queue_ = static_cast<size_t>(queue_size);
 
-        const auto config = twin_vo::StereoConfig::load(calib);
+        auto config = twin_vo::StereoConfig::load(calib);
+        if (!kitti_calib.empty()) {
+            config.applyKittiCalib(kitti_calib);
+            RCLCPP_INFO(get_logger(), "Camera from %s: fx %.4f, baseline %.6f m", kitti_calib.c_str(), config.fx,
+                        config.baseline);
+        }
         frustum_half_ = {config.cx / config.fx, config.cy / config.fy};
         fx_baseline_ = config.fx * config.baseline;
         max_depth_ = config.max_depth;

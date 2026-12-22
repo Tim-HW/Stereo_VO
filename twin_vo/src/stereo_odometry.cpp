@@ -86,8 +86,16 @@ FrameResult StereoOdometry::process(const cv::Mat& left, const cv::Mat& right) {
     result.smoother_ms = millisecondsSince(t_ba);
 
     // ---------- carry the state to the next frame
-    if (k > 0) motion_ = pose_.between(estimate);
-    pose_ = estimate;
+    // Snap both back to true rotations. Composing and differencing poses leaves rounding errors
+    // in the rotation matrices, and in a run of PnP failures the constant-velocity motion is
+    // fed back into itself (motion_ = pose_^-1 * pose_ * motion_), so the error grows about
+    // 2.4 times per frame. On KITTI 01, 60 failures in a row took it from 1e-14 to non-finite
+    // poses, and bundle adjustment then threw on them.
+    auto rigid = [](const gtsam::Pose3& p) {
+        return gtsam::Pose3(gtsam::Rot3::ClosestTo(p.rotation().matrix()), p.translation());
+    };
+    if (k > 0) motion_ = rigid(pose_.between(estimate));
+    pose_ = rigid(estimate);
     prev_left_ = left.clone();
     result.features = features.points;
     result.right_u = stereo.right_u;

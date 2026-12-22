@@ -17,7 +17,7 @@
 <p class="kicker">Module 8 · 30 minutes</p>
 <h1>Sliding-window bundle adjustment</h1>
 <p class="subtitle">Put the 3D points into the factor graph too, optimise the last few frames
-together, and twin_vo's drift on KITTI 00 falls from <!--r kitti00.pnp.drift_pct-->1.78<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
+together, and twin_vo's drift on KITTI 00 falls from <!--r kitti00.pnp.drift_pct-->1.73<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.98<!--/r--> %.</p>
 
 <div class="plan">
   <span class="recall">3 min · recall</span>
@@ -126,8 +126,8 @@ adds, every frame:</p>
 
 <table>
   <tr><th></th><th class="num">KITTI drift</th><th class="num">ATE (aligned)</th><th class="num">End-point error</th></tr>
-  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num"><!--r kitti00.pnp.drift_pct-->1.78<!--/r--> %</td><td class="num"><!--r kitti00.pnp.ate_m-->15.92<!--/r--> m</td><td class="num"><!--r kitti00.pnp.end_m-->28.33<!--/r--> m</td></tr>
-  <tr><td>PnP + sliding-window BA</td><td class="num"><!--r kitti00.ba.drift_pct-->0.96<!--/r--> %</td><td class="num"><!--r kitti00.ba.ate_m-->3.94<!--/r--> m</td><td class="num"><!--r kitti00.ba.end_m-->6.64<!--/r--> m</td></tr>
+  <tr><td>PnP only (<code>--no-ba</code>)</td><td class="num"><!--r kitti00.pnp.drift_pct-->1.73<!--/r--> %</td><td class="num"><!--r kitti00.pnp.ate_m-->14.76<!--/r--> m</td><td class="num"><!--r kitti00.pnp.end_m-->24.67<!--/r--> m</td></tr>
+  <tr><td>PnP + sliding-window BA</td><td class="num"><!--r kitti00.ba.drift_pct-->0.98<!--/r--> %</td><td class="num"><!--r kitti00.ba.ate_m-->4.74<!--/r--> m</td><td class="num"><!--r kitti00.ba.end_m-->5.08<!--/r--> m</td></tr>
 </table>
 
 <p class="expected">PnP alone runs with a 0.5 px RANSAC threshold (<code>pnp_only_ransac_px</code>), its
@@ -162,8 +162,8 @@ Two reasons:</p>
 </ul>
 
 <p>So a well-tuned PnP closes much of the gap on its own. Tightening its RANSAC threshold from 2
-to 0.5&nbsp;px took PnP alone on KITTI 00 from <!--r kitti00.pnp_2px.drift_pct-->2.40<!--/r-->&nbsp;% to <!--r kitti00.pnp.drift_pct-->1.78<!--/r-->&nbsp;%,
-<!--r kitti00.tuning_share_pct-->43<!--/r-->&nbsp;% of the way to bundle adjustment's <!--r kitti00.ba.drift_pct-->0.96<!--/r-->&nbsp;%. With bundle adjustment the
+to 0.5&nbsp;px took PnP alone on KITTI 00 from <!--r kitti00.pnp_2px.drift_pct-->2.38<!--/r-->&nbsp;% to <!--r kitti00.pnp.drift_pct-->1.73<!--/r-->&nbsp;%,
+<!--r kitti00.tuning_share_pct-->46<!--/r-->&nbsp;% of the way to bundle adjustment's <!--r kitti00.ba.drift_pct-->0.98<!--/r-->&nbsp;%. With bundle adjustment the
 same threshold makes no measurable difference: BA absorbs the front-end's choices. When you
 judge a back-end, compare it with the best front-end alone, over the horizon your robot cares
 about.</p>
@@ -270,12 +270,12 @@ the camera's plane (depth near zero), where its projection's derivatives explode
 smallest eigenvalues differ by a factor of about 10<sup>12</sup>. The Cholesky factorisation that
 iSAM2 uses breaks down at that point, and GTSAM throws
 <code>IndeterminantLinearSystemException</code>. twin_vo then had to restart the window from the
-current pose, losing its history: <!--r kitti00.ba_nogate.restarts-->2<!--/r--> times on KITTI 00.</p>
+current pose, losing its history (restarts on all of KITTI 00: <!--r kitti00.ba_nogate.restarts-->1<!--/r-->).</p>
 
 <p>The fix is a gate: before adding a sighting to a known landmark, project the landmark's current
 estimate into the predicted pose. If it lands more than 5 px from the measurement
 (<code>landmark_gate_px</code>), retire the landmark and start a new one from this frame's stereo
-depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from <!--r kitti00.ba_nogate.drift_pct-->1.07<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.96<!--/r--> %.</p>
+depth. With the gate, KITTI 00 runs with no restarts, and the drift falls from <!--r kitti00.ba_nogate.drift_pct-->1.21<!--/r--> % to <!--r kitti00.ba.drift_pct-->0.98<!--/r--> %.</p>
 
 <div class="box source">
   <span class="label">Primary source</span>
