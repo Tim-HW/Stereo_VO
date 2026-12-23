@@ -50,9 +50,9 @@ KITTI odometry sequence 00 (4541 stereo frames, 3.7 km), offline runner on 4 CPU
 | **ATE RMSE** (rigid alignment, no scale correction) | <!--r kitti00.ba.ate_m:1-->4.7<!--/r--> m |
 | **End-point error** | <!--r kitti00.ba.end_m:1-->5.1<!--/r--> m (<!--r kitti00.ba.end_pct_path-->0.14<!--/r--> % of the path) |
 | **Scale** | 3706 m estimated vs 3724 m ground truth (0.995) |
-| **Speed** | 55 frames/s offline (4 cores of an AMD Ryzen AI 7 350); 24 ms per frame through ROS at 10 Hz |
+| **Speed** | 44–51 frames/s offline (four runs, 4 cores of an AMD Ryzen AI 7 350 laptop); 16 ms per frame through ROS at 10 Hz |
 
-Through ROS, where the images travel as JPEG, the result is about the same: 0.97 % drift.
+Through ROS, where the images travel as JPEG, the result is about the same: 0.92 % drift.
 
 **What bundle adjustment adds.** Run `kitti_runner` with `--no-ba` (or set `bundle_adjustment: 0`)
 and the poses come from PnP alone:
