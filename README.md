@@ -72,6 +72,11 @@ and the poses come from PnP alone:
 estimated path is a third too short. The features with a stereo depth there are mostly guardrail
 posts, which repeat every few metres; most of the rest is beyond `stereo_max_depth`.
 
+**How precise these numbers are.** Changing the baseline by less than a micrometre (0.537165 m to
+the 0.5371657 m of `calib.txt`) moves sequence 00's drift from 0.96 % to 0.98 % and its ATE from
+3.9 m to 4.7 m. Read differences of a few hundredths of a percent in drift, or about a metre in
+ATE, as noise. What bundle adjustment adds is far larger.
+
 Without bundle adjustment PnP uses its own RANSAC threshold (`pnp_only_ransac_px`, 0.5 px in
 `kitti.yaml`). With bundle adjustment it uses 2 px; there the threshold makes no measurable difference.
 
@@ -175,7 +180,8 @@ ros2 launch twin_vo kitti_stereo_vo.launch.py
 ```
 
 This plays KITTI as camera topics (`kitti_reader`) and runs `stereo_vo_node`, which opens a
-Features window and a top-down Trajectory window on an OpenStreetMap background.
+Features window and a top-down Trajectory window, on an OpenStreetMap background for sequence 00
+(black for the others).
 
 | Launch argument | Default | Meaning |
 |---|---|---|
@@ -265,10 +271,12 @@ covariance_scale: 50.0          # multiplies the reported pose covariance (1 = r
 pnp_only_ransac_px: 0.5         # PnP's RANSAC threshold without bundle adjustment (with it: 2 px)
 
 trajectory_background: "osm_kitti00.yaml"   # map behind the trajectory window
+trajectory_background_sequence: "00"        # the KITTI sequence it is for; others get no map
 ```
 
 For another camera, copy the file and set its intrinsics and baseline. **The images must be
-rectified.**
+rectified**: non-zero `distortion_parameters` are refused. Remove the two `trajectory_background`
+lines, or build your own map.
 
 ### Use the core in your own program
 
@@ -366,7 +374,8 @@ The compiler ran out of memory. Build with `MAKEFLAGS=-j2` (or `-j1`).
 
 GTSAM's Cholesky factorization failed on the window. The VO restarts the window from the current
 pose and keeps the last covariance, so the trajectory stays continuous. It no longer happens on
-sequences 00 and 08. It used to happen about 11 times per sequence, for this reason: a landmark
+KITTI 00 to 10, except once on 01, where tracking fails. Without `landmark_gate_px` it still
+happens on 00 (<!--r kitti00.ba_nogate.restarts-->1<!--/r--> restart; an early version had 11), for this reason: a landmark
 tracked for much longer than the window keeps, in its marginalized prior, the poor depth it had
 when first seen far away; new sightings cannot correct it, and it drifts onto a camera's image
 plane, where its Jacobians blow up. Together with distant landmarks, whose depth is barely

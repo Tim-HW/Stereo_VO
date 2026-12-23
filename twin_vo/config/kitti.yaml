@@ -9,20 +9,17 @@ image_height: 376
 features_min : 300
 features_max : 700
 
-distortion_parameters:
-   k1: 0.0
-   k2: 0.0
-   p1: 0.0
-   p2: 0.0
-
+# No distortion parameters: twin_vo does not undistort, so the images must be rectified.
 projection_parameters:
    fx: 718.8560
    fy: 718.8560
    cx: 607.1928
    cy: 185.2157
-# Map shown behind the trajectory (relative to this file). Built for sequence 00 with
-# python/build_osm_background.py; remove this line for a black background.
+# Map shown behind the trajectory (relative to this file), built with
+# python/build_osm_background.py. It is only used when playing the sequence named below (other
+# KITTI sequences get a black background); without that line it is always used.
 trajectory_background: "osm_kitti00.yaml"
+trajectory_background_sequence: "00"
 
 # Stereo (used by kitti_stereo_vo.launch.py). Baseline from calib.txt: -P1[0,3] / fx.
 stereo_baseline: 0.537165

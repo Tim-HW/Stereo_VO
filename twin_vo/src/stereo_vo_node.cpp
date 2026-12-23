@@ -41,6 +41,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <deque>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -70,6 +71,7 @@ public:
         auto config = twin_vo::StereoConfig::load(calib);
         if (!kitti_calib.empty()) {
             config.applyKittiCalib(kitti_calib);
+            config.matchBackgroundTo(std::filesystem::path(kitti_calib).parent_path().string());
             RCLCPP_INFO(get_logger(), "Camera from %s: fx %.4f, baseline %.6f m", kitti_calib.c_str(), config.fx,
                         config.baseline);
         }

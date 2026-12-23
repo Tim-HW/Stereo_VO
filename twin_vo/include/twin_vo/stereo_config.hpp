@@ -29,6 +29,8 @@ struct StereoConfig {
 
     // Optional map drawn behind the trajectory (absolute path, or empty)
     std::string trajectory_background;
+    // The KITTI sequence that map was built for, e.g. "00" (empty: any)
+    std::string trajectory_background_sequence;
 
     // Throws std::runtime_error if the file cannot be read, is incomplete, or holds a value
     // out of range.
@@ -39,6 +41,10 @@ struct StereoConfig {
     // sequences come from three recording days with different cameras: 00-02 (config/kitti.yaml),
     // 03, and 04-21. Throws std::runtime_error if the file has no usable P0/P1.
     void applyKittiCalib(const std::string& calib_txt);
+
+    // Drop the map if it was built for another KITTI sequence than the one in this folder
+    // (.../sequences/05), whose path would be drawn over the wrong streets.
+    void matchBackgroundTo(const std::string& sequence_dir);
 
     // 3x3 camera matrix (CV_64F)
     cv::Mat cameraMatrix() const;

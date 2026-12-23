@@ -39,7 +39,7 @@ jobs:
         with:
           submodules: recursive   # glass-core, for lab 10
 
-      # The labs read KITTI 00 frames 0-1199 (about 1 GB), fetched once from KITTI's server
+      # The labs read KITTI 00 frames 0-1199 (about 600 MB), fetched once from KITTI's server
       - uses: actions/cache@v4
         with:
           path: doc/data/KITTI

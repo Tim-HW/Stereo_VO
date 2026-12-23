@@ -129,6 +129,7 @@ int main(int argc, char** argv) {
     try {
         twin_vo::StereoConfig config = twin_vo::StereoConfig::load(opt.calib);
         if (opt.no_ba) config.bundle_adjustment = false;
+        config.matchBackgroundTo(opt.sequence);
         const std::string kitti_calib = opt.sequence + "/calib.txt";
         if (fs::exists(kitti_calib)) {
             config.applyKittiCalib(kitti_calib);

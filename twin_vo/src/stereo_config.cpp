@@ -45,6 +45,10 @@ StereoConfig StereoConfig::load(const std::string& path) {
             p.is_absolute() ? background : (std::filesystem::path(path).parent_path() / p).string();
     }
 
+    if (!fs["trajectory_background_sequence"].empty())
+        c.trajectory_background_sequence =
+            static_cast<std::string>(fs["trajectory_background_sequence"]);
+
     auto require = [&path](bool ok, const char* what) {
         if (!ok) throw std::runtime_error(path + ": " + what);
     };
@@ -60,6 +64,13 @@ StereoConfig StereoConfig::load(const std::string& path) {
     require(c.landmark_gate_px > 0.0, "landmark_gate_px must be > 0");
     require(c.covariance_scale > 0.0, "covariance_scale must be > 0");
     require(c.pnp_only_ransac_px > 0.0, "pnp_only_ransac_px must be > 0");
+    // Not supported, so refuse it rather than ignore it: the results would be quietly wrong
+    const cv::FileNode distortion = fs["distortion_parameters"];
+    for (const char* key : {"k1", "k2", "k3", "p1", "p2"}) {
+        if (distortion.empty() || distortion[key].empty()) continue;
+        require(static_cast<double>(distortion[key]) == 0.0,
+                "distortion_parameters must be 0: twin_vo needs rectified images");
+    }
     return c;
 }
 
@@ -86,6 +97,13 @@ void StereoConfig::applyKittiCalib(const std::string& calib_txt) {
     fy = P0[5];
     cy = P0[6];
     baseline = -P1[3] / P1[0];
+}
+
+void StereoConfig::matchBackgroundTo(const std::string& sequence_dir) {
+    if (trajectory_background_sequence.empty()) return;
+    std::filesystem::path dir = std::filesystem::path(sequence_dir).lexically_normal();
+    if (dir.filename().empty()) dir = dir.parent_path();  // trailing slash
+    if (dir.filename().string() != trajectory_background_sequence) trajectory_background.clear();
 }
 
 cv::Mat StereoConfig::cameraMatrix() const {
